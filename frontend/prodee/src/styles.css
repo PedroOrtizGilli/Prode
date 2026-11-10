@@ -1,1 +1,383 @@
-/* You can add global styles to this file, and also import other style files */
+@import url('https://fonts.googleapis.com/css2?family=Titillium+Web:ital,wght@0,400;0,600;0,700;0,900;1,700;1,900&display=swap');
+
+:root {
+  --rojo: #e10600;
+  --rojo-claro: #ff2b26;
+  --oscuro: #15151e;
+  --oscuro-suave: #23232f;
+  --gris: #f2f2f6;
+  --borde: #dedee6;
+  --texto: #1b1b22;
+  --texto-suave: #64646f;
+  --verde: #0f9d58;
+  --amarillo: #d99100;
+  --radio: 6px;
+  --sombra: 0 2px 10px rgba(0, 0, 0, 0.07);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Titillium Web', system-ui, sans-serif;
+  background: var(--gris);
+  color: var(--texto);
+  line-height: 1.5;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  margin: 0 0 0.5rem;
+  line-height: 1.15;
+}
+
+p {
+  margin: 0 0 0.75rem;
+}
+
+a {
+  color: inherit;
+}
+
+.contenedor {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 2rem 1.5rem 3.5rem;
+}
+
+.page-title {
+  font-size: clamp(1.6rem, 3vw, 2.4rem);
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  border-left: 5px solid var(--rojo);
+  padding-left: 0.8rem;
+  margin-bottom: 0.4rem;
+}
+
+.page-subtitle {
+  color: var(--texto-suave);
+  margin: 0 0 1.75rem;
+  padding-left: 1.05rem;
+}
+
+.seccion {
+  margin-top: 2.5rem;
+}
+
+.seccion-titulo {
+  font-size: 1.15rem;
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+  border-left: 4px solid var(--rojo);
+  padding-left: 0.7rem;
+  margin-bottom: 1rem;
+}
+
+/* Botones */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  border: 2px solid transparent;
+  border-radius: 3px;
+  padding: 0.62rem 1.3rem;
+  font-family: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-primario {
+  background: var(--rojo);
+  border-color: var(--rojo);
+  color: #fff;
+}
+
+.btn-primario:hover:not(:disabled) {
+  background: var(--rojo-claro);
+  border-color: var(--rojo-claro);
+}
+
+.btn-secundario {
+  background: transparent;
+  border-color: var(--rojo);
+  color: var(--rojo);
+}
+
+.btn-secundario:hover:not(:disabled) {
+  background: var(--rojo);
+  color: #fff;
+}
+
+.btn-oscuro {
+  background: var(--oscuro);
+  border-color: var(--oscuro);
+  color: #fff;
+}
+
+.btn-oscuro:hover:not(:disabled) {
+  background: var(--oscuro-suave);
+}
+
+.btn-peligro {
+  background: transparent;
+  border-color: #c62828;
+  color: #c62828;
+}
+
+.btn-peligro:hover:not(:disabled) {
+  background: #c62828;
+  color: #fff;
+}
+
+.btn-sm {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.72rem;
+}
+
+.btn-bloque {
+  width: 100%;
+}
+
+/* Tarjetas */
+.card {
+  background: #fff;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+  padding: 1.25rem;
+}
+
+/* Formularios */
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+}
+
+.campo label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--texto-suave);
+}
+
+.campo input,
+.campo select,
+.campo textarea,
+.input {
+  width: 100%;
+  border: 1.5px solid var(--borde);
+  border-radius: 4px;
+  padding: 0.62rem 0.75rem;
+  font-family: inherit;
+  font-size: 0.95rem;
+  background: #fff;
+  color: var(--texto);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.campo input:focus,
+.campo select:focus,
+.campo textarea:focus,
+.input:focus {
+  outline: none;
+  border-color: var(--rojo);
+  box-shadow: 0 0 0 3px rgba(225, 6, 0, 0.12);
+}
+
+.campo textarea {
+  resize: vertical;
+  min-height: 90px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0 1rem;
+}
+
+.error-campo {
+  color: #c62828;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+/* Chips y estados */
+.chip {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 0.18rem 0.6rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+}
+
+.chip-programada {
+  background: #e8eefc;
+  color: #2d4fb5;
+}
+
+.chip-en_curso {
+  background: #fff3d6;
+  color: var(--amarillo);
+}
+
+.chip-finalizada {
+  background: #e2f4ea;
+  color: var(--verde);
+}
+
+.chip-cerrada {
+  background: #eee;
+  color: #666;
+}
+
+/* Tablas */
+.tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.tabla th {
+  text-align: left;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--texto-suave);
+  border-bottom: 2px solid var(--borde);
+  padding: 0.55rem 0.6rem;
+}
+
+.tabla td {
+  padding: 0.6rem;
+  border-bottom: 1px solid #eeeef3;
+  vertical-align: middle;
+}
+
+.tabla tr:last-child td {
+  border-bottom: none;
+}
+
+.tabla tbody tr:hover {
+  background: #fafafd;
+}
+
+/* Mensajes */
+.alerta {
+  border-radius: 4px;
+  padding: 0.7rem 0.9rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+
+.alerta-error {
+  background: #fdecec;
+  border: 1px solid #f5b5b5;
+  color: #a91f1f;
+}
+
+.alerta-ok {
+  background: #e8f7ee;
+  border: 1px solid #a8dfbe;
+  color: #14703f;
+}
+
+.cargando,
+.vacio {
+  text-align: center;
+  color: var(--texto-suave);
+  font-style: italic;
+  padding: 2rem 1rem;
+}
+
+/* Utilidades */
+.fila {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.entre {
+  justify-content: space-between;
+}
+
+.derecha {
+  text-align: right;
+}
+
+.mt-0 {
+  margin-top: 0;
+}
+
+.mt-1 {
+  margin-top: 0.5rem;
+}
+
+.mt-2 {
+  margin-top: 1rem;
+}
+
+.mt-3 {
+  margin-top: 1.5rem;
+}
+
+.suave {
+  color: var(--texto-suave);
+}
+
+.pequeno {
+  font-size: 0.8rem;
+}
+
+.mono {
+  font-family: ui-monospace, 'Cascadia Code', Consolas, monospace;
+  letter-spacing: 1px;
+}
+
+.badge-puntos {
+  display: inline-block;
+  min-width: 2rem;
+  text-align: center;
+  background: var(--oscuro);
+  color: #fff;
+  border-radius: 3px;
+  padding: 0.1rem 0.45rem;
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+@media (max-width: 640px) {
+  .contenedor {
+    padding: 1.25rem 1rem 2.5rem;
+  }
+}

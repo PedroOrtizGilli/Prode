@@ -1,0 +1,568 @@
+/* ===== Encabezado del prode ===== */
+.prode-hero {
+  background:
+    radial-gradient(circle at 85% 15%, rgba(225, 6, 0, 0.32), transparent 45%),
+    linear-gradient(120deg, #101018 0%, #1c1c27 55%, #15151e 100%);
+  color: #fff;
+  border-bottom: 3px solid #e10600;
+}
+
+.hero-inner {
+  display: grid;
+  grid-template-columns: 1.6fr auto;
+  gap: 2rem;
+  align-items: center;
+  padding-top: 2.25rem;
+  padding-bottom: 2.25rem;
+}
+
+.hero-chip {
+  display: inline-block;
+  color: #ff6b66;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  margin-bottom: 0.5rem;
+}
+
+.hero-texto h1 {
+  font-size: clamp(1.8rem, 4vw, 2.8rem);
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  line-height: 1;
+  margin-bottom: 0.5rem;
+}
+
+.hero-descripcion {
+  color: #c9c9d4;
+  max-width: 60ch;
+  margin-bottom: 0.75rem;
+}
+
+.hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem;
+  font-size: 0.8rem;
+  color: #9a9aa5;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-weight: 600;
+}
+
+.hero-puntos {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 190px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-left: 4px solid #e10600;
+  border-radius: 8px;
+  padding: 1.25rem 1.5rem;
+  text-align: center;
+}
+
+.hero-puntos-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1.5px;
+  color: #ff6b66;
+}
+
+.hero-puntos strong {
+  font-size: 3rem;
+  font-weight: 900;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.hero-puntos-sub {
+  font-size: 0.72rem;
+  color: #9a9aa5;
+  margin-top: 0.3rem;
+}
+
+/* ===== Barra de acciones ===== */
+.barra-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.codigo-box {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.codigo-label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #64646f;
+}
+
+.codigo-box .mono {
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: 3px;
+}
+
+/* ===== Tabs ===== */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  border-bottom: 2px solid #dedee6;
+  margin-bottom: 1.5rem;
+}
+
+.tabs button {
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid transparent;
+  margin-bottom: -2px;
+  padding: 0.7rem 1.1rem;
+  font-family: inherit;
+  font-size: 0.82rem;
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #77777f;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.tabs button:hover {
+  color: #1b1b22;
+}
+
+.tabs button.activa {
+  color: #e10600;
+  border-bottom-color: #e10600;
+}
+
+/* ===== Pronósticos: layout ===== */
+.pronosticos-layout {
+  display: grid;
+  grid-template-columns: 280px 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.lista-carreras {
+  position: sticky;
+  top: 90px;
+  padding: 1rem;
+}
+
+.panel-titulo {
+  font-size: 0.95rem;
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-left: 4px solid #e10600;
+  padding-left: 0.6rem;
+  margin-bottom: 0.9rem;
+}
+
+.carreras-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  max-height: calc(100vh - 230px);
+  overflow-y: auto;
+  padding-right: 0.2rem;
+}
+
+.carrera-item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  width: 100%;
+  text-align: left;
+  background: #f7f7fa;
+  border: 1px solid transparent;
+  border-left: 3px solid transparent;
+  border-radius: 4px;
+  padding: 0.5rem 0.6rem;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.carrera-item:hover {
+  background: #f0f0f5;
+}
+
+.carrera-item.activa {
+  background: #fff5f5;
+  border-color: #f5c9c9;
+  border-left-color: #e10600;
+}
+
+.carrera-item-ronda {
+  display: grid;
+  place-items: center;
+  flex: 0 0 34px;
+  height: 30px;
+  border-radius: 3px;
+  background: #15151e;
+  color: #fff;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.carrera-item-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+  line-height: 1.2;
+}
+
+.carrera-item-info strong {
+  font-size: 0.8rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.carrera-item-info small {
+  font-size: 0.68rem;
+  color: #77777f;
+}
+
+.carrera-item .chip {
+  font-size: 0.58rem;
+  padding: 0.12rem 0.4rem;
+}
+
+/* ===== Panel principal ===== */
+.panel-principal {
+  min-width: 0;
+}
+
+.panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid #eeeef3;
+  padding-bottom: 1rem;
+  margin-bottom: 1rem;
+}
+
+.panel-header h2 {
+  font-size: 1.3rem;
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  margin: 0.4rem 0 0.2rem;
+}
+
+.puntos-carrera {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: #15151e;
+  color: #fff;
+  border-radius: 5px;
+  padding: 0.5rem 1rem;
+}
+
+.puntos-carrera span {
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: #b9b9c6;
+}
+
+.puntos-carrera strong {
+  font-size: 1.6rem;
+  font-weight: 900;
+  color: #ff6b66;
+  line-height: 1;
+}
+
+.sub-titulo {
+  font-size: 0.9rem;
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-left: 4px solid #e10600;
+  padding-left: 0.6rem;
+  margin-bottom: 0.9rem;
+}
+
+.aviso-cerrada {
+  background: #f7f7fa;
+  border: 1px dashed #c9c9d4;
+  border-radius: 4px;
+  padding: 0.65rem 0.9rem;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #64646f;
+  margin-bottom: 1rem;
+}
+
+/* ===== Posiciones (editor) ===== */
+.posiciones-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.6rem;
+}
+
+.posicion-campo {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.posicion-num {
+  display: grid;
+  place-items: center;
+  flex: 0 0 38px;
+  height: 38px;
+  border-radius: 4px;
+  background: #15151e;
+  color: #fff;
+  font-weight: 900;
+  font-size: 0.82rem;
+}
+
+.posicion-campo select {
+  flex: 1;
+  min-width: 0;
+  border: 1.5px solid #dedee6;
+  border-radius: 4px;
+  padding: 0.5rem 0.6rem;
+  font-family: inherit;
+  font-size: 0.86rem;
+  background: #fff;
+}
+
+.posicion-campo select:focus {
+  outline: none;
+  border-color: #e10600;
+  box-shadow: 0 0 0 3px rgba(225, 6, 0, 0.12);
+}
+
+/* ===== Comparativa de resultados ===== */
+.color-dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 0.35rem;
+  vertical-align: middle;
+}
+
+.acierto {
+  color: #0f9d58;
+  font-weight: 700;
+  font-size: 0.78rem;
+}
+
+.fallo {
+  color: #c62828;
+  font-weight: 700;
+}
+
+.extras-resultado {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.extras-resultado > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  background: #f7f7fa;
+  border-radius: 4px;
+  padding: 0.6rem 0.8rem;
+  font-size: 0.82rem;
+}
+
+.extra-label {
+  font-size: 0.62rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: #e10600;
+  width: 100%;
+}
+
+.tabla-scroll {
+  overflow-x: auto;
+}
+
+.tabla-scroll .tabla {
+  min-width: 520px;
+}
+
+/* ===== Ranking ===== */
+.ranking-tabla .pos {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #f0f0f5;
+  font-weight: 800;
+  font-size: 0.8rem;
+}
+
+.ranking-tabla .pos.podio-pos {
+  background: #ffd45c;
+  color: #15151e;
+}
+
+.ranking-tabla tr.yo {
+  background: #fff5f5;
+}
+
+.ranking-tabla tr.yo td:first-child {
+  box-shadow: inset 3px 0 0 #e10600;
+}
+
+.ranking-tabla td .chip {
+  margin-left: 0.35rem;
+}
+
+/* ===== Miembros ===== */
+.miembros-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.miembro-card {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.miembro-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: #e10600;
+  color: #fff;
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+
+.miembro-datos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.miembro-datos .chip {
+  align-self: flex-start;
+  margin-top: 0.2rem;
+}
+
+.miembro-puntos {
+  margin-left: auto;
+  text-align: center;
+}
+
+.miembro-puntos span {
+  display: block;
+  font-size: 1.4rem;
+  font-weight: 900;
+  line-height: 1;
+  color: #15151e;
+}
+
+.miembro-puntos small {
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  color: #9999a4;
+}
+
+/* ===== Reglas ===== */
+.reglas-layout {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.regla-extra {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.55rem 0;
+  border-bottom: 1px dashed #e5e5ec;
+  font-size: 0.88rem;
+}
+
+.regla-extra span {
+  color: #64646f;
+}
+
+.regla-extra strong {
+  color: #15151e;
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 960px) {
+  .hero-inner {
+    grid-template-columns: 1fr;
+    gap: 1.25rem;
+  }
+
+  .hero-puntos {
+    justify-self: start;
+    min-width: 160px;
+  }
+
+  .pronosticos-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .lista-carreras {
+    position: static;
+  }
+
+  .carreras-scroll {
+    max-height: 300px;
+  }
+
+  .reglas-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .posiciones-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .barra-acciones {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

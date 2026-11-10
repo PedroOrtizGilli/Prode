@@ -1,0 +1,110 @@
+.auth-pagina {
+  min-height: calc(100vh - 70px);
+  display: grid;
+  place-items: center;
+  padding: 2.5rem 1.25rem;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(225, 6, 0, 0.14), transparent 45%),
+    linear-gradient(135deg, #15151e 0%, #23232f 60%, #15151e 100%);
+}
+
+.auth-panel {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 3rem;
+  align-items: center;
+  width: 100%;
+  max-width: 1040px;
+}
+
+.auth-logo {
+  display: block;
+  color: #fff;
+  font-size: clamp(2.4rem, 6vw, 3.6rem);
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  line-height: 1;
+}
+
+.auth-logo span {
+  color: #e10600;
+}
+
+.auth-frase {
+  color: #c9c9d4;
+  font-size: 1.05rem;
+  max-width: 34ch;
+  margin-top: 1rem;
+}
+
+.auth-beneficios {
+  list-style: none;
+  padding: 0;
+  margin: 1.5rem 0 0;
+  display: grid;
+  gap: 0.6rem;
+  color: #e6e6ec;
+  font-size: 0.9rem;
+}
+
+.auth-beneficios li {
+  position: relative;
+  padding-left: 1.4rem;
+}
+
+.auth-beneficios li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 8px;
+  height: 8px;
+  background: #e10600;
+  transform: skewX(-15deg);
+}
+
+.auth-card {
+  padding: 2rem;
+}
+
+.auth-card h2 {
+  font-size: 1.5rem;
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+}
+
+.auth-cambio {
+  margin: 1.25rem 0 0;
+  text-align: center;
+  font-size: 0.85rem;
+  color: #64646f;
+}
+
+.auth-cambio a {
+  color: #e10600;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (max-width: 820px) {
+  .auth-panel {
+    grid-template-columns: 1fr;
+    gap: 1.75rem;
+  }
+
+  .auth-marca {
+    text-align: center;
+  }
+
+  .auth-frase {
+    margin-left: auto;
+    margin-right: auto;
+  }
+
+  .auth-beneficios {
+    display: none;
+  }
+}

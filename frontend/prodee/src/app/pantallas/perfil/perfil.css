@@ -1,0 +1,136 @@
+.perfil-hero {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.25rem;
+  border-top: 4px solid #e10600;
+  margin-bottom: 1.5rem;
+}
+
+.perfil-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: #e10600;
+  color: #fff;
+  font-size: 1.7rem;
+  font-weight: 900;
+}
+
+.perfil-identidad {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.perfil-identidad strong {
+  font-size: 1.3rem;
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+}
+
+.perfil-identidad .chip {
+  align-self: flex-start;
+}
+
+.perfil-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin-left: auto;
+  text-align: center;
+}
+
+.perfil-stats > div {
+  min-width: 84px;
+  background: #f7f7fa;
+  border-radius: 5px;
+  padding: 0.55rem 0.75rem;
+}
+
+.stat-valor {
+  display: block;
+  font-size: 1.35rem;
+  font-weight: 900;
+  line-height: 1.1;
+  color: #15151e;
+}
+
+.stat-label {
+  font-size: 0.62rem;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: #77777f;
+}
+
+.perfil-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.bloque-titulo {
+  font-size: 0.95rem;
+  font-weight: 900;
+  font-style: italic;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  border-left: 4px solid #e10600;
+  padding-left: 0.6rem;
+  margin-bottom: 1rem;
+}
+
+.perfil-prodes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.75rem;
+}
+
+.perfil-prode {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  text-decoration: none;
+  color: inherit;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.perfil-prode:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+}
+
+.perfil-prode > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.perfil-prode strong {
+  font-size: 0.92rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 820px) {
+  .perfil-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .perfil-stats {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .perfil-stats {
+    grid-template-columns: 1fr;
+  }
+}

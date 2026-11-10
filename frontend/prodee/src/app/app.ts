@@ -1,27 +1,18 @@
-import { Component, signal } from '@angular/core';
+import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { Navbar } from '../app/componentes/navbar/navbar';
-import { CommonModule } from '@angular/common';
-import { ChangeDetectorRef } from '@angular/core';
+import { Navbar } from './componentes/navbar/navbar';
+import { Auth } from './Servicios/auth';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, CommonModule, Navbar],
+  imports: [RouterOutlet, Navbar],
   templateUrl: './app.html',
-  styleUrl: './app.css'
+  styleUrl: './app.css',
 })
 export class App {
+  private readonly auth = inject(Auth);
 
-  constructor(private cdr: ChangeDetectorRef){}
-  protected readonly title = signal('Prode');
-  cargando: boolean = true;
-
-  ngOnInit(): void {
-    setTimeout(() => {
-      console.log("Antes", this.cargando);
-      this.cargando = false;
-      this.cdr.detectChanges();
-      console.log("Despues", this.cargando);
-    }, 3000);
+  constructor() {
+    this.auth.cargarPerfil();
   }
 }

@@ -1,37 +1,48 @@
-import { Component, OnInit } from '@angular/core';
-import { NgIf } from '../../../../node_modules/@angular/common/types/_common_module-chunk';
-import { FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { HttpClient } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { Component, inject, signal } from '@angular/core';
+import {
+  FormBuilder,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import { Auth } from '../../Servicios/auth';
+import { mensajeError } from '../../core/errores';
 
 @Component({
   selector: 'app-login',
-  imports: [NgIf],
+  imports: [ReactiveFormsModule, RouterLink],
   templateUrl: './login.html',
   styleUrl: './login.css',
 })
-export class Login implements OnInit {
+export class Login {
+  private readonly fb = inject(FormBuilder);
+  private readonly auth = inject(Auth);
+  private readonly router = inject(Router);
 
-  loginForm!: FormGroup;
+  protected readonly cargando = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly verPassword = signal(false);
 
-  constructor(
-    private fb: FormBuilder,
-    private http: HttpClient,
-    private router: Router,
-    private auth: Auth
-  ){}
+  protected readonly form = this.fb.nonNullable.group({
+    identificador: ['', [Validators.required]],
+    password: ['', [Validators.required]],
+  });
 
-  ngOnInit(): void {
-    this.loginForm = this.fb.group({
-      username: ['', Validators.required],
-      password: ['', Validators.required]
-    });
-  }
-
-  onSubmit(): void {
-    if (this.loginForm.valid) {
-      
+  protected enviar(): void {
+    if (this.form.invalid) {
+      this.form.markAllAsTouched();
+      return;
     }
+
+    this.cargando.set(true);
+    this.error.set(null);
+
+    this.auth.login(this.form.getRawValue()).subscribe({
+      next: () => void this.router.navigate(['/mis-prodes']),
+      error: (err) => {
+        this.error.set(mensajeError(err));
+        this.cargando.set(false);
+      },
+    });
   }
 }

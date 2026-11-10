@@ -1,40 +1,145 @@
-<div class="hero-acciones">
-    <a routerLink="/crear" class="btn-hero btn-hero-crear">Crear</a>
-    <a routerLink="/unirse" class="btn-hero btn-hero-unirse">Unirse</a>
-</div>
-
-<section class="noticias-section">
-  <h2 class="noticias-titulo">Últimas noticias</h2>
-
-  <div class="noticias-grid">
-    <a
-      class="noticia-card"
-      *ngFor="let noticia of noticias(); trackBy: trackByNoticia"
-      [href]="noticia.url"
-      target="_blank"
-      rel="noopener"
-    >
-      <img [src]="noticia.imagen" [alt]="noticia.titulo" class="noticia-img" />
-      <div class="noticia-contenido">
-        <span class="noticia-fuente">{{ noticia.fuente }}</span>
-        <h3 class="noticia-card-titulo">{{ noticia.titulo }}</h3>
-        <p class="noticia-resumen">{{ noticia.resumen }}</p>
-        <span class="noticia-fecha">{{ noticia.fecha }}</span>
-      </div>
-    </a>
+<section class="hero">
+  <div class="hero-contenido">
+    <span class="hero-etiqueta">Temporada {{ anio }}</span>
+    <h1 class="hero-titulo">
+      Pronosticá.<br />
+      Competí.<br />
+      <span>Ganá.</span>
+    </h1>
+    <p class="hero-texto">
+      Creá tu prode, invitá a tus amigos y sumá puntos por cada acierto en las
+      carreras de Fórmula 1.
+    </p>
+    <div class="hero-acciones">
+      <a routerLink="/crear-prode" class="btn btn-primario">Crear prode</a>
+      <a routerLink="/unirse-prode" class="btn btn-secundario btn-hero-sec">
+        Unirme con un código
+      </a>
+    </div>
   </div>
 
-  <p class="noticias-cargando" *ngIf="cargando()">Cargando noticias...</p>
+  <div class="hero-lateral">
+    @if (proxima(); as carrera) {
+      <div class="proxima-card">
+        <span class="proxima-etiqueta">Próxima carrera</span>
+        <h2>{{ carrera.nombre }}</h2>
+        <p class="proxima-circuito">
+          {{ carrera.circuito }} · {{ carrera.ciudad }}, {{ carrera.pais }}
+        </p>
+        <p class="proxima-fecha">
+          {{ carrera.fechaCarrera | date: 'EEEE d MMMM · HH:mm' : '' : 'es-AR' }}
+        </p>
+        <div class="cuenta">
+          <span class="cuenta-valor">{{ cuentaRegresiva() }}</span>
+          <span class="cuenta-texto">para el semáforo</span>
+        </div>
+        <a routerLink="/calendario" class="proxima-link">
+          Ver calendario completo →
+        </a>
+      </div>
+    } @else {
+      <div class="proxima-card proxima-vacia">
+        <span class="proxima-etiqueta">Calendario</span>
+        <h2>Sin carreras próximas</h2>
+        <p class="proxima-circuito">
+          Cuando el calendario esté sincronizado vas a ver acá la próxima fecha.
+        </p>
+        <a routerLink="/calendario" class="proxima-link">
+          Ver calendario →
+        </a>
+      </div>
+    }
+  </div>
+</section>
 
-  <button
-    class="btn-cargar-mas"
-    *ngIf="hayMas() && !cargando()"
-    (click)="cargarNoticias()"
-  >
-    Cargar más
-  </button>
+<section class="contenedor">
+  <div class="pasos">
+    <article class="paso card">
+      <span class="paso-numero">01</span>
+      <h3>Creá tu prode</h3>
+      <p>Elegí cuántas posiciones se pronostican y cómo se reparten los puntos.</p>
+    </article>
+    <article class="paso card">
+      <span class="paso-numero">02</span>
+      <h3>Invitá a tus amigos</h3>
+      <p>Compartí el código de invitación y compitan en la misma tabla.</p>
+    </article>
+    <article class="paso card">
+      <span class="paso-numero">03</span>
+      <h3>Sumá puntos</h3>
+      <p>Los resultados oficiales se sincronizan y el ranking se actualiza solo.</p>
+    </article>
+  </div>
 
-  <p class="noticias-fin" *ngIf="!hayMas() && noticias().length > 0">
-    No hay más noticias por ahora.
-  </p>
+  @if (proximasCarreras().length) {
+    <section class="seccion">
+      <div class="fila entre">
+        <h2 class="seccion-titulo mt-0">Próximas fechas</h2>
+        <a routerLink="/calendario" class="btn btn-secundario btn-sm">
+          Calendario completo
+        </a>
+      </div>
+
+      <div class="proximas-grid">
+        @for (carrera of proximasCarreras(); track carrera.id) {
+          <a routerLink="/calendario" class="proxima-mini card">
+            <div class="proxima-mini-ronda">R{{ carrera.ronda }}</div>
+            <div>
+              <h3>{{ carrera.nombre }}</h3>
+              <p class="suave pequeno">{{ carrera.circuito }}</p>
+            </div>
+            <span class="proxima-mini-fecha">
+              {{ carrera.fechaCarrera | date: 'd MMM' : '' : 'es-AR' }}
+            </span>
+          </a>
+        }
+      </div>
+    </section>
+  }
+
+  <section class="seccion noticias-section">
+    <div class="fila entre">
+      <h2 class="seccion-titulo mt-0">Últimas noticias</h2>
+      <span class="suave pequeno">Fuente: Formula1.com</span>
+    </div>
+
+    @if (errorNoticias() && !noticias().length) {
+      <p class="vacio">
+        No pudimos cargar las noticias en este momento. Probá de nuevo más tarde.
+      </p>
+    }
+
+    <div class="noticias-grid">
+      @for (noticia of noticias(); track noticia.id) {
+        <a
+          class="noticia-card"
+          [href]="noticia.url"
+          target="_blank"
+          rel="noopener"
+        >
+          <img [src]="noticia.imagen" [alt]="noticia.titulo" class="noticia-img" />
+          <div class="noticia-contenido">
+            <span class="noticia-fuente">{{ noticia.fuente }}</span>
+            <h3 class="noticia-card-titulo">{{ noticia.titulo }}</h3>
+            <p class="noticia-resumen">{{ noticia.resumen }}</p>
+            <span class="noticia-fecha">{{ noticia.fecha }}</span>
+          </div>
+        </a>
+      }
+    </div>
+
+    @if (cargando()) {
+      <p class="noticias-cargando">Cargando noticias…</p>
+    }
+
+    @if (hayMas() && !cargando() && !errorNoticias()) {
+      <button class="btn btn-secundario btn-cargar" type="button" (click)="cargarNoticias()">
+        Cargar más
+      </button>
+    }
+
+    @if (!hayMas() && noticias().length > 0) {
+      <p class="noticias-fin">No hay más noticias por ahora.</p>
+    }
+  </section>
 </section>

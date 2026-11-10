@@ -1,111 +1,156 @@
-/* navbar.css */
-
-@import url('https://fonts.googleapis.com/css2?family=Titillium+Web:wght@400;600;700;900&display=swap');
-
 .navbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
   background: #15151e;
   border-bottom: 3px solid #e10600;
-  padding: 0.75rem 2rem;
-  font-family: 'Titillium Web', sans-serif;
-  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4);
+  box-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
 }
 
-.nav-title {
+.nav-inner {
+  max-width: 1240px;
+  margin: 0 auto;
   display: flex;
-  justify-content: center;
-  color: #ffffff;
-  font-family: 'Titillium Web', sans-serif;
-  font-size: 5rem;
+  align-items: center;
+  gap: 1.25rem;
+  padding: 0.6rem 1.5rem;
+}
+
+.nav-logo {
+  color: #fff;
+  text-decoration: none;
+  font-size: 1.45rem;
   font-weight: 900;
   font-style: italic;
   text-transform: uppercase;
   letter-spacing: 1px;
-  margin-right: auto;
+  white-space: nowrap;
+}
+
+.nav-logo span {
+  color: #e10600;
 }
 
 .nav-links {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.15rem;
+  flex: 1;
   flex-wrap: wrap;
 }
 
-.nav-links a {
-  color: #ffffff;
+.nav-links > a {
+  color: #e6e6ec;
   text-decoration: none;
   text-transform: uppercase;
   font-weight: 700;
   font-style: italic;
-  font-size: 0.85rem;
-  letter-spacing: 0.5px;
-  padding: 0.5rem 1rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.4px;
+  padding: 0.55rem 0.7rem;
+  border-radius: 3px;
   position: relative;
-  transition: color 0.2s ease;
+  transition: color 0.15s ease, background 0.15s ease;
 }
 
-.nav-links a::after {
+.nav-links > a:hover {
+  color: #fff;
+  background: #ffffff14;
+}
+
+.nav-links > a.active {
+  color: #e10600;
+}
+
+.nav-links > a.active::after {
   content: '';
   position: absolute;
-  left: 1rem;
-  right: 1rem;
-  bottom: 0.15rem;
+  left: 0.7rem;
+  right: 0.7rem;
+  bottom: 0.2rem;
   height: 2px;
   background: #e10600;
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform 0.25s ease;
 }
 
-.nav-links a:hover {
-  color: #e10600;
+.nav-auth {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-left: auto;
 }
 
-.nav-links a:hover::after,
-.nav-links a.active::after {
-  transform: scaleX(1);
+.nav-usuario {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #fff;
+  text-decoration: none;
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 0.3rem 0.5rem;
+  border-radius: 3px;
 }
 
-.nav-links a.active {
-  color: #e10600;
+.nav-usuario:hover {
+  background: #ffffff14;
 }
 
-.btn-nav-login,
-.btn-nav-registro {
-  border: 2px solid #e10600 !important;
+.avatar {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #e10600;
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.8rem;
+}
+
+.btn-nav {
+  text-decoration: none;
+  text-transform: uppercase;
+  font-weight: 700;
+  font-style: italic;
+  font-size: 0.78rem;
+  letter-spacing: 0.4px;
+  padding: 0.5rem 1rem;
   border-radius: 2px;
-  transform: skewX(-12deg);
-  margin-left: 0.5rem;
+  border: 2px solid #e10600;
+  transform: skewX(-10deg);
+  transition: all 0.15s ease;
 }
 
-.btn-nav-login span,
-.btn-nav-registro span {
-  display: inline-block;
-  transform: skewX(12deg);
+.btn-nav-login {
+  color: #fff;
+}
+
+.btn-nav-login:hover {
+  background: #e10600;
 }
 
 .btn-nav-registro {
   background: #e10600;
+  color: #fff;
 }
 
 .btn-nav-registro:hover {
-  background: #ff1e1e;
-  color: #fff !important;
+  background: #ff2b26;
 }
 
 .btn-logout {
   background: transparent;
   border: 2px solid #ffffff33;
-  color: #ffffff;
-  font-family: 'Titillium Web', sans-serif;
+  color: #fff;
+  font: inherit;
+  font-size: 0.75rem;
   font-weight: 700;
   font-style: italic;
   text-transform: uppercase;
-  font-size: 0.8rem;
-  letter-spacing: 0.5px;
-  padding: 0.5rem 1.2rem;
+  padding: 0.45rem 0.8rem;
   border-radius: 2px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: all 0.15s ease;
 }
 
 .btn-logout:hover {
@@ -113,12 +158,49 @@
   color: #e10600;
 }
 
-@media (max-width: 768px) {
-  .nav-links {
-    gap: 0.25rem;
+.nav-toggle {
+  display: none;
+  margin-left: auto;
+  background: transparent;
+  border: 2px solid #ffffff33;
+  color: #fff;
+  font-size: 1.2rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+@media (max-width: 960px) {
+  .nav-inner {
+    flex-wrap: wrap;
+    padding: 0.6rem 1rem;
   }
-  .nav-links a {
-    font-size: 0.75rem;
-    padding: 0.4rem 0.6rem;
+
+  .nav-toggle {
+    display: block;
+  }
+
+  .nav-links {
+    display: none;
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.15rem;
+    padding: 0.5rem 0;
+  }
+
+  .nav-links.abierto {
+    display: flex;
+  }
+
+  .nav-auth {
+    margin-left: 0;
+    padding-top: 0.5rem;
+    border-top: 1px solid #ffffff1f;
+    flex-wrap: wrap;
+  }
+
+  .nav-usuario-nombre {
+    display: none;
   }
 }

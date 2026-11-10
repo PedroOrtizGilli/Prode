@@ -1,0 +1,83 @@
+<section class="contenedor">
+  <div class="fila entre cabecera">
+    <div>
+      <h1 class="page-title">Mis prodes</h1>
+      <p class="page-subtitle">
+        Todos los grupos en los que participás y tu puntaje acumulado.
+      </p>
+    </div>
+    <div class="fila">
+      <a routerLink="/crear-prode" class="btn btn-primario">Crear prode</a>
+      <a routerLink="/unirse-prode" class="btn btn-secundario">Unirme</a>
+    </div>
+  </div>
+
+  @if (error()) {
+    <div class="alerta alerta-error">{{ error() }}</div>
+  }
+
+  @if (cargando()) {
+    <p class="cargando">Cargando tus prodes…</p>
+  } @else if (!lista().length) {
+    <div class="card vacio">
+      <p class="vacio-titulo">Todavía no participás en ningún prode.</p>
+      <p class="pequeno">
+        Creá uno nuevo o pedile un código de invitación a un amigo.
+      </p>
+      <div class="fila" style="justify-content: center">
+        <a routerLink="/crear-prode" class="btn btn-primario">Crear prode</a>
+        <a routerLink="/unirse-prode" class="btn btn-secundario">Unirme</a>
+      </div>
+    </div>
+  } @else {
+    <div class="prodes-grid">
+      @for (prode of lista(); track prode.id) {
+        <article class="prode-card card">
+          <header>
+            <div class="fila entre">
+              <span class="chip chip-programada">{{ prode.temporada }}</span>
+              <span class="rol">{{ prode.miRol }}</span>
+            </div>
+            <h2>{{ prode.nombre }}</h2>
+            <p class="suave pequeno">
+              {{ prode.descripcion || 'Sin descripción' }}
+            </p>
+          </header>
+
+          <div class="prode-stats">
+            <div>
+              <span class="stat-valor">{{ prode.misPuntos }}</span>
+              <span class="stat-label">Mis puntos</span>
+            </div>
+            <div>
+              <span class="stat-valor">{{ prode.cantidadMiembros }}</span>
+              <span class="stat-label">Jugadores</span>
+            </div>
+            <div>
+              <span class="stat-valor">{{ prode.pronosticosCargados }}</span>
+              <span class="stat-label">Pronósticos</span>
+            </div>
+          </div>
+
+          <div class="prode-codigo">
+            <span class="mono">{{ prode.codigoInvitacion }}</span>
+            <button
+              class="btn btn-secundario btn-sm"
+              type="button"
+              (click)="copiarCodigo(prode)"
+            >
+              {{ copiadoId() === prode.id ? '¡Copiado!' : 'Copiar código' }}
+            </button>
+          </div>
+
+          <a
+            class="btn btn-primario btn-bloque"
+            [routerLink]="['/ver-prode', prode.id]"
+          >
+            Abrir prode
+          </a>
+        </article>
+      }
+    </div>
+  }
+</section>

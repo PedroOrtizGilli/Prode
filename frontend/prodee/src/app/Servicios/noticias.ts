@@ -16,7 +16,7 @@
     title: string;
     description: string;
     link: string;
-    pubDate: string;
+    pubDate: string | null;
     thumbnail: string;
     enclosure?: { link: string };
     }
@@ -61,13 +61,20 @@
         resumen: this.limpiarHtml(item.description).slice(0, 160),
         imagen: item.thumbnail || item.enclosure?.link || this.IMG_DEFAULT,
         fuente: 'Formula 1',
-        fecha: new Date(item.pubDate).toLocaleDateString('es-AR', {
-            day: '2-digit',
-            month: '2-digit',
-            year: 'numeric',
-        }),
+        fecha: this.formatearFecha(item.pubDate),
         url: item.link,
         };
+    }
+
+    private formatearFecha(pubDate: string | null | undefined): string {
+        const fecha = pubDate ? new Date(pubDate) : null;
+        if (!fecha || Number.isNaN(fecha.getTime())) return 'Reciente';
+
+        return fecha.toLocaleDateString('es-AR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        });
     }
 
     private limpiarHtml(texto: string): string {

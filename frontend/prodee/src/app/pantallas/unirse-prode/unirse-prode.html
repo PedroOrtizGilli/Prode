@@ -1,1 +1,39 @@
-<p>unirse-prode works!</p>
+<section class="contenedor">
+  <div class="unirse-card card">
+    <span class="unirse-icono">🎟️</span>
+    <h1 class="page-title">Unirme a un prode</h1>
+    <p class="page-subtitle">
+      Pedile a quien creó el prode su código de 6 caracteres.
+    </p>
+
+    @if (error()) {
+      <div class="alerta alerta-error">{{ error() }}</div>
+    }
+
+    <form (submit)="$event.preventDefault(); unirse()">
+      <div class="campo">
+        <label for="codigo">Código de invitación</label>
+        <input
+          id="codigo"
+          class="codigo-input mono"
+          type="text"
+          inputmode="text"
+          autocomplete="off"
+          maxlength="8"
+          placeholder="ABC123"
+          [value]="codigo()"
+          (input)="actualizarCodigo($any($event.target).value)"
+        />
+      </div>
+
+      <button class="btn btn-primario btn-bloque" type="submit" [disabled]="cargando()">
+        {{ cargando() ? 'Buscando prode…' : 'Unirme' }}
+      </button>
+    </form>
+
+    <p class="unirse-alt">
+      ¿Todavía no tenés un prode?
+      <a routerLink="/crear-prode">Creá el tuyo</a>
+    </p>
+  </div>
+</section>

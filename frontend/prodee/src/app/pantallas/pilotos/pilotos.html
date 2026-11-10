@@ -1,0 +1,57 @@
+<section class="contenedor">
+  <h1 class="page-title">Pilotos y equipos</h1>
+  <p class="page-subtitle">
+    La grilla completa de la temporada, con colores oficiales de cada escudería.
+  </p>
+
+  @if (error()) {
+    <div class="alerta alerta-error">{{ error() }}</div>
+  }
+
+  @if (cargando()) {
+    <p class="cargando">Cargando grilla…</p>
+  } @else if (!grupos().length) {
+    <div class="card vacio">
+      <p>Todavía no hay pilotos cargados.</p>
+      <p class="pequeno">
+        Un administrador puede sincronizarlos desde
+        <strong>Admin → Estadísticas</strong>.
+      </p>
+    </div>
+  } @else {
+    <div class="equipos-grid">
+      @for (grupo of grupos(); track grupo.equipo?.id ?? 'sin-equipo') {
+        <article
+          class="equipo-card"
+          [style.--color-equipo]="grupo.equipo?.color ?? '#888888'"
+        >
+          <header class="equipo-header">
+            <div>
+              <h2>{{ grupo.equipo?.nombre ?? 'Sin equipo' }}</h2>
+              <span class="equipo-nacionalidad">
+                {{ grupo.equipo?.nacionalidad ?? '—' }}
+              </span>
+            </div>
+            <span class="equipo-cantidad">
+              {{ grupo.pilotos.length }} pilotos
+            </span>
+          </header>
+
+          <ul class="pilotos-lista">
+            @for (piloto of grupo.pilotos; track piloto.id) {
+              <li class="piloto">
+                <span class="piloto-numero">{{ piloto.numero ?? '—' }}</span>
+                <div class="piloto-datos">
+                  <span class="piloto-nombre">{{ piloto.nombreCompleto }}</span>
+                  <span class="piloto-detalle">
+                    {{ piloto.codigo ?? '—' }} · {{ piloto.nacionalidad ?? '—' }}
+                  </span>
+                </div>
+              </li>
+            }
+          </ul>
+        </article>
+      }
+    </div>
+  }
+</section>

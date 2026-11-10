@@ -14,9 +14,11 @@ describe('AppController', () => {
     appController = app.get<AppController>(AppController);
   });
 
-  describe('root', () => {
-    it('should return "Hello World!"', () => {
-      expect(appController.getHello()).toBe('Hello World!');
+  describe('estado', () => {
+    it('devuelve el estado del servicio', () => {
+      const estado = appController.getHello();
+      expect(estado.servicio).toBe('prode-api');
+      expect(estado.estado).toBe('ok');
     });
   });
 });

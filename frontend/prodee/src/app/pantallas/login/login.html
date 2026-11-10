@@ -1,20 +1,71 @@
-<div>
-    <div class="login-container">
-        <div class="login-form">
-            <h2>Iniciar sesión</h2>
-            <div class="form-group">
-
-                <input type="text" formControlName="username" id="username" placeholder="Nombre de usuario">
-                <div *ngIf="loginForm.get('username')?.touched && loginForm.get('username')?.errors" class="mensaje-error">
-                    <small *ngIf="loginForm.get('username')?.hasError('required')">El nombre de usuario es obligatorio</small>
-                </div>
-
-                <input type="password" formControlName="password" id="password" placeholder="Contraseña">
-                <div *ngIf="loginForm.get('password')?.touched && loginForm.get('password')?.errors" class="mensaje-error">
-                    <small *ngIf="loginForm.get('password')?.invalid">La contraseña es incorrecta</small>
-                </div>
-                
-            </div>
-        </div>
+<div class="auth-pagina">
+  <div class="auth-panel">
+    <div class="auth-marca">
+      <span class="auth-logo">Prode<span>F1</span></span>
+      <p class="auth-frase">
+        Armá tu grupo, pronosticá cada carrera y competí por el primer puesto
+        de la tabla.
+      </p>
+      <ul class="auth-beneficios">
+        <li>Calendario y resultados oficiales de F1</li>
+        <li>Puntajes automáticos por carrera</li>
+        <li>Ranking en vivo con tus amigos</li>
+      </ul>
     </div>
+
+    <form class="auth-card card" [formGroup]="form" (ngSubmit)="enviar()">
+      <h2>Iniciar sesión</h2>
+      <p class="suave pequeno">Ingresá con tu usuario o email.</p>
+
+      @if (error()) {
+        <div class="alerta alerta-error">{{ error() }}</div>
+      }
+
+      <div class="campo">
+        <label for="identificador">Usuario o email</label>
+        <input
+          id="identificador"
+          type="text"
+          formControlName="identificador"
+          autocomplete="username"
+          placeholder="tu_usuario"
+        />
+        @if (form.controls.identificador.touched && form.controls.identificador.invalid) {
+          <span class="error-campo">Ingresá tu usuario o email.</span>
+        }
+      </div>
+
+      <div class="campo">
+        <label for="password">Contraseña</label>
+        <div class="input-con-boton">
+          <input
+            id="password"
+            [type]="verPassword() ? 'text' : 'password'"
+            formControlName="password"
+            autocomplete="current-password"
+            placeholder="••••••••"
+          />
+          <button
+            type="button"
+            class="btn-ver"
+            (click)="verPassword.set(!verPassword())"
+          >
+            {{ verPassword() ? 'Ocultar' : 'Ver' }}
+          </button>
+        </div>
+        @if (form.controls.password.touched && form.controls.password.invalid) {
+          <span class="error-campo">Ingresá tu contraseña.</span>
+        }
+      </div>
+
+      <button class="btn btn-primario btn-bloque" type="submit" [disabled]="cargando()">
+        {{ cargando() ? 'Ingresando…' : 'Ingresar' }}
+      </button>
+
+      <p class="auth-cambio">
+        ¿Todavía no tenés cuenta?
+        <a routerLink="/registro">Registrate</a>
+      </p>
+    </form>
+  </div>
 </div>

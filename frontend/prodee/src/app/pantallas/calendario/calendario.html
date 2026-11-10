@@ -1,0 +1,86 @@
+<section class="contenedor">
+  <div class="fila entre cabecera">
+    <div>
+      <h1 class="page-title">Calendario F1</h1>
+      <p class="page-subtitle">
+        Fechas, circuitos y resultados de la temporada {{ temporada() }}.
+      </p>
+    </div>
+
+    <label class="selector-anio">
+      <span>Temporada</span>
+      <select
+        [value]="temporada()"
+        (change)="cambiarTemporada(+$any($event.target).value)"
+      >
+        @for (anio of anios; track anio) {
+          <option [value]="anio">{{ anio }}</option>
+        }
+      </select>
+    </label>
+  </div>
+
+  @if (error()) {
+    <div class="alerta alerta-error">{{ error() }}</div>
+  }
+
+  @if (cargando()) {
+    <p class="cargando">Cargando calendario…</p>
+  } @else if (!carreras().length) {
+    <div class="card vacio">
+      <p>No hay carreras cargadas para {{ temporada() }}.</p>
+      <p class="pequeno">
+        Un administrador puede sincronizar el calendario desde
+        <strong>Admin → Estadísticas</strong>.
+      </p>
+    </div>
+  } @else {
+    <div class="carreras-lista">
+      @for (carrera of carreras(); track carrera.id) {
+        <article
+          class="carrera-card"
+          [class.destacada]="carrera.id === proximaId()"
+        >
+          <div class="carrera-ronda">R{{ carrera.ronda }}</div>
+
+          <div class="carrera-info">
+            <div class="fila entre">
+              <h3>{{ carrera.nombre }}</h3>
+              <span class="chip chip-{{ carrera.estado }}">
+                {{ etiquetaEstado(carrera) }}
+              </span>
+            </div>
+            <p class="carrera-circuito">
+              {{ carrera.circuito }}
+              @if (carrera.ciudad || carrera.pais) {
+                · {{ carrera.ciudad }}{{ carrera.ciudad && carrera.pais ? ',' : '' }}
+                {{ carrera.pais }}
+              }
+            </p>
+            <p class="carrera-fecha">
+              {{ carrera.fechaCarrera | date: 'EEEE d MMMM yyyy · HH:mm' : '' : 'es-AR' }}
+            </p>
+          </div>
+
+          <div class="carrera-resultado">
+            @if (podio(carrera).length) {
+              <span class="resultado-titulo">Podio</span>
+              <ol class="podio">
+                @for (pilotoId of podio(carrera); track pilotoId; let i = $index) {
+                  <li>
+                    <span class="podio-puesto">{{ i + 1 }}</span>
+                    <span class="podio-nombre">{{ nombrePiloto(pilotoId) }}</span>
+                  </li>
+                }
+              </ol>
+            } @else if (carrera.estado === 'finalizada') {
+              <span class="suave pequeno">Resultados pendientes</span>
+            } @else {
+              <span class="suave pequeno">Sin resultados</span>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  }
+</section>

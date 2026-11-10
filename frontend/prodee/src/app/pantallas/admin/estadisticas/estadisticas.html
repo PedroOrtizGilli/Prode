@@ -1,0 +1,106 @@
+<section class="contenedor">
+  <h1 class="page-title">Panel de administración</h1>
+  <p class="page-subtitle">
+    Estadísticas del sistema y sincronización de datos de Fórmula 1.
+  </p>
+
+  @if (error()) {
+    <div class="alerta alerta-error">{{ error() }}</div>
+  }
+
+  @if (cargando()) {
+    <p class="cargando">Cargando estadísticas…</p>
+  } @else if (estadisticas(); as stats) {
+    <div class="stats-grid">
+      <article class="stat-card card">
+        <span class="stat-icono">👤</span>
+        <span class="stat-valor">{{ stats.usuarios }}</span>
+        <span class="stat-label">Usuarios registrados</span>
+      </article>
+      <article class="stat-card card">
+        <span class="stat-icono">🏁</span>
+        <span class="stat-valor">{{ stats.prodes }}</span>
+        <span class="stat-label">Prodes creados</span>
+      </article>
+      <article class="stat-card card">
+        <span class="stat-icono">📝</span>
+        <span class="stat-valor">{{ stats.pronosticos }}</span>
+        <span class="stat-label">Pronósticos cargados</span>
+      </article>
+    </div>
+  }
+
+  <section class="seccion">
+    <h2 class="seccion-titulo">Sincronización de F1</h2>
+
+    <div class="card sync-card">
+      <p class="suave pequeno">
+        Descarga datos oficiales desde Jolpica (calendario, pilotos, equipos y
+        resultados). Ejecutá la sincronización completa al empezar la temporada y
+        luego resultados después de cada carrera.
+      </p>
+
+      @if (errorSync()) {
+        <div class="alerta alerta-error">{{ errorSync() }}</div>
+      }
+      @if (okSync()) {
+        <div class="alerta alerta-ok">{{ okSync() }}</div>
+      }
+
+      <div class="sync-controles">
+        <label class="campo sync-temporada">
+          <span>Temporada</span>
+          <input
+            type="number"
+            min="1950"
+            max="2100"
+            [value]="temporada()"
+            (input)="cambiarTemporada($any($event.target).value)"
+          />
+        </label>
+
+        <div class="sync-botones">
+          <button
+            class="btn btn-primario"
+            type="button"
+            [disabled]="sincronizando() !== null"
+            (click)="sincronizar('todo')"
+          >
+            {{ etiquetaBoton('todo') }}
+          </button>
+          <button
+            class="btn btn-secundario"
+            type="button"
+            [disabled]="sincronizando() !== null"
+            (click)="sincronizar('calendario')"
+          >
+            {{ etiquetaBoton('calendario') }}
+          </button>
+          <button
+            class="btn btn-secundario"
+            type="button"
+            [disabled]="sincronizando() !== null"
+            (click)="sincronizar('pilotos')"
+          >
+            {{ etiquetaBoton('pilotos') }}
+          </button>
+          <button
+            class="btn btn-secundario"
+            type="button"
+            [disabled]="sincronizando() !== null"
+            (click)="sincronizar('resultados')"
+          >
+            {{ etiquetaBoton('resultados') }}
+          </button>
+        </div>
+      </div>
+
+      @if (ultimoResumen(); as resumen) {
+        <div class="sync-detalle">
+          <h3 class="sync-detalle-titulo">Detalle de la última sincronización</h3>
+          <pre class="sync-json">{{ resumen | json }}</pre>
+        </div>
+      }
+    </div>
+  </section>
+</section>

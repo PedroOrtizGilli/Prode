@@ -1,1 +1,186 @@
-<p>crear-prode works!</p>
+@if (creado(); as prode) {
+  <section class="contenedor">
+    <div class="exito card">
+      <span class="exito-icono">🏁</span>
+      <h1 class="page-title">¡Prode creado!</h1>
+      <p class="page-subtitle">
+        Ya podés invitar a tus amigos y cargar los pronósticos de cada carrera.
+      </p>
+
+      <div class="exito-codigo">
+        <span class="exito-codigo-label">Código de invitación</span>
+        <strong class="mono">{{ prode.codigoInvitacion }}</strong>
+        <button class="btn btn-secundario btn-sm" type="button" (click)="copiarCodigo()">
+          {{ codigoCopiado() ? '¡Copiado!' : 'Copiar' }}
+        </button>
+      </div>
+
+      <div class="fila mt-3">
+        <button class="btn btn-primario" type="button" (click)="irAlProde()">
+          Ir a mi prode
+        </button>
+        <a routerLink="/mis-prodes" class="btn btn-secundario">Mis prodes</a>
+      </div>
+    </div>
+  </section>
+} @else {
+  <section class="contenedor">
+    <h1 class="page-title">Crear prode</h1>
+    <p class="page-subtitle">
+      Definí las reglas ahora: quedan bloqueadas para todas las carreras del
+      prode.
+    </p>
+
+    @if (error()) {
+      <div class="alerta alerta-error">{{ error() }}</div>
+    }
+
+    <div class="crear-layout">
+      <form class="card" (submit)="$event.preventDefault(); crear()">
+        <h2 class="bloque-titulo">Datos del prode</h2>
+
+        <div class="campo">
+          <label for="nombre">Nombre</label>
+          <input
+            id="nombre"
+            type="text"
+            maxlength="60"
+            placeholder="Ej: Prode de los pibes"
+            [value]="nombre()"
+            (input)="nombre.set($any($event.target).value)"
+          />
+        </div>
+
+        <div class="campo">
+          <label for="descripcion">Descripción (opcional)</label>
+          <textarea
+            id="descripcion"
+            maxlength="300"
+            placeholder="Una descripción corta para tu grupo"
+            [value]="descripcion()"
+            (input)="descripcion.set($any($event.target).value)"
+          ></textarea>
+        </div>
+
+        <div class="campo">
+          <label for="temporada">Temporada</label>
+          <select
+            id="temporada"
+            [value]="temporada()"
+            (change)="temporada.set(+$any($event.target).value)"
+          >
+            @for (anio of temporadas; track anio) {
+              <option [value]="anio">{{ anio }}</option>
+            }
+          </select>
+        </div>
+
+        <h2 class="bloque-titulo mt-3">Reglas de puntaje</h2>
+
+        <div class="campo">
+          <label for="posiciones">Posiciones a pronosticar</label>
+          <select
+            id="posiciones"
+            [value]="posiciones()"
+            (change)="cambiarPosiciones(+$any($event.target).value)"
+          >
+            @for (cantidad of [3, 4, 5, 6, 7, 8, 9, 10]; track cantidad) {
+              <option [value]="cantidad">
+                Top {{ cantidad }}{{ cantidad === 3 ? ' (podio)' : '' }}
+              </option>
+            }
+          </select>
+          <span class="pequeno suave">
+            Cada jugador elegirá el orden exacto de estas posiciones.
+          </span>
+        </div>
+
+        <div class="puntos-grid">
+          @for (punto of puntos(); track $index) {
+            <label class="punto-campo">
+              <span>{{ $index + 1 }}º</span>
+              <input
+                type="number"
+                min="0"
+                max="100"
+                [value]="punto"
+                (input)="setPunto($index, $any($event.target).value)"
+              />
+            </label>
+          }
+        </div>
+
+        <div class="form-grid mt-2">
+          <div class="campo">
+            <label for="pole">Puntos por pole</label>
+            <input
+              id="pole"
+              type="number"
+              min="0"
+              max="100"
+              [value]="puntosPole()"
+              (input)="setPuntosPole($any($event.target).value)"
+            />
+          </div>
+
+          <div class="campo">
+            <label for="vuelta">Puntos por vuelta rápida</label>
+            <input
+              id="vuelta"
+              type="number"
+              min="0"
+              max="100"
+              [value]="puntosVueltaRapida()"
+              (input)="setPuntosVueltaRapida($any($event.target).value)"
+            />
+          </div>
+        </div>
+
+        <button class="btn btn-primario btn-bloque mt-2" type="submit" [disabled]="cargando()">
+          {{ cargando() ? 'Creando…' : 'Crear prode' }}
+        </button>
+      </form>
+
+      <aside class="resumen card">
+        <h2 class="bloque-titulo">Vista previa</h2>
+        <p class="resumen-nombre">{{ nombre() || 'Tu prode' }}</p>
+        <p class="suave pequeno">{{ descripcion() || 'Sin descripción' }}</p>
+
+        <div class="resumen-dato">
+          <span>Temporada</span>
+          <strong>{{ temporada() }}</strong>
+        </div>
+        <div class="resumen-dato">
+          <span>Posiciones</span>
+          <strong>Top {{ posiciones() }}</strong>
+        </div>
+        <div class="resumen-dato">
+          <span>Pole</span>
+          <strong>{{ puntosPole() }} pts</strong>
+        </div>
+        <div class="resumen-dato">
+          <span>Vuelta rápida</span>
+          <strong>{{ puntosVueltaRapida() }} pts</strong>
+        </div>
+
+        <div class="resumen-total">
+          <span>Puntaje máximo por carrera</span>
+          <strong>{{ totalMaximo() }} pts</strong>
+        </div>
+
+        <ol class="resumen-posiciones">
+          @for (punto of puntos(); track $index) {
+            <li>
+              <span>{{ $index + 1 }}º puesto</span>
+              <strong>{{ punto }} pts</strong>
+            </li>
+          }
+        </ol>
+
+        <p class="pequeno suave">
+          Las reglas no se pueden cambiar una vez creado el prode.
+        </p>
+      </aside>
+    </div>
+  </section>
+}

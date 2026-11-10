@@ -1,0 +1,37 @@
+.unirse-card {
+  max-width: 480px;
+  margin: 2rem auto;
+  text-align: center;
+  border-top: 5px solid #e10600;
+  padding: 2.25rem 2rem;
+}
+
+.unirse-icono {
+  font-size: 2.4rem;
+}
+
+.unirse-card .page-title,
+.unirse-card .page-subtitle {
+  border: none;
+  padding: 0;
+}
+
+.codigo-input {
+  text-align: center;
+  font-size: 1.6rem !important;
+  font-weight: 800;
+  letter-spacing: 8px !important;
+  text-transform: uppercase;
+}
+
+.unirse-alt {
+  margin: 1.25rem 0 0;
+  font-size: 0.85rem;
+  color: #64646f;
+}
+
+.unirse-alt a {
+  color: #e10600;
+  font-weight: 700;
+  text-decoration: none;
+}

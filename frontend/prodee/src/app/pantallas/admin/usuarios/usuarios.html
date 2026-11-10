@@ -1,0 +1,79 @@
+<section class="contenedor">
+  <div class="fila entre cabecera">
+    <div>
+      <h1 class="page-title">Usuarios</h1>
+      <p class="page-subtitle">
+        {{ usuarios().length }} cuentas registradas · {{ cantidadAdmins() }}
+        administradores.
+      </p>
+    </div>
+
+    <label class="buscador">
+      <span>Buscar</span>
+      <input
+        type="search"
+        placeholder="Usuario, nombre o email"
+        [value]="busqueda()"
+        (input)="actualizarBusqueda($any($event.target).value)"
+      />
+    </label>
+  </div>
+
+  @if (error()) {
+    <div class="alerta alerta-error">{{ error() }}</div>
+  }
+
+  @if (cargando()) {
+    <p class="cargando">Cargando usuarios…</p>
+  } @else if (!filtrados().length) {
+    <div class="card vacio">No se encontraron usuarios.</div>
+  } @else {
+    <div class="card tabla-card">
+      <div class="tabla-scroll">
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th>Usuario</th>
+              <th>Nombre</th>
+              <th>Email</th>
+              <th>Rol</th>
+              <th>Registro</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (usuario of filtrados(); track usuario.id) {
+              <tr>
+                <td>
+                  <span class="usuario-celda">
+                    <span class="avatar-mini">
+                      {{ usuario.username.charAt(0).toUpperCase() }}
+                    </span>
+                    <strong>{{ usuario.username }}</strong>
+                  </span>
+                </td>
+                <td>{{ usuario.nombre }}</td>
+                <td class="suave">{{ usuario.email }}</td>
+                <td>
+                  <span
+                    class="chip"
+                    [class.chip-finalizada]="usuario.rol === 'administrador'"
+                    [class.chip-programada]="usuario.rol !== 'administrador'"
+                  >
+                    {{ usuario.rol }}
+                  </span>
+                </td>
+                <td class="suave pequeno">
+                  @if (usuario.creadoEn) {
+                    {{ usuario.creadoEn | date: 'd MMM yyyy' : '' : 'es-AR' }}
+                  } @else {
+                    —
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  }
+</section>

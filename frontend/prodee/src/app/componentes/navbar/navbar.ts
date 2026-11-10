@@ -1,27 +1,27 @@
-import { CommonModule } from '@angular/common';
-import { Component } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { Component, inject, signal } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { Auth } from '../../Servicios/auth';
 
 @Component({
   selector: 'app-navbar',
-  imports: [RouterLink, CommonModule, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive],
   templateUrl: './navbar.html',
   styleUrl: './navbar.css',
 })
 export class Navbar {
-  constructor(private router: Router, private auth: Auth){}
+  protected readonly auth = inject(Auth);
+  protected readonly menuAbierto = signal(false);
 
-  estaLogueado(): boolean{
-    return this.auth.estaLogueado();
+  protected alternarMenu(): void {
+    this.menuAbierto.update((abierto) => !abierto);
   }
 
-  esAdmin(): boolean{
-    return this.auth.getUsuario()?.rol === 'administrador';
+  protected cerrarMenu(): void {
+    this.menuAbierto.set(false);
   }
 
-  logout(): void{
+  protected logout(): void {
+    this.cerrarMenu();
     this.auth.cerrarSesion();
-    this.router.navigate(['/logout']);
   }
 }

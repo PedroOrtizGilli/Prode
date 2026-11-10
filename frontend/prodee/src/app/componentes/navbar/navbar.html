@@ -1,21 +1,66 @@
 <nav class="navbar">
+  <div class="nav-inner">
+    <a routerLink="/" class="nav-logo" (click)="cerrarMenu()">
+      Prode<span>F1</span>
+    </a>
 
-    <div class="nav-links">
-        <a routerLink="/" class="nav-title">Prode</a>
+    <button
+      class="nav-toggle"
+      type="button"
+      [attr.aria-expanded]="menuAbierto()"
+      aria-label="Abrir menú"
+      (click)="alternarMenu()"
+    >
+      ☰
+    </button>
 
-        <a routerLink="/crear-prode" *ngIf="estaLogueado()" routerLinkActive="active">Crear Prode</a>
-        <a routerLink="/unirse-prode" *ngIf="estaLogueado()" routerLinkActive="active">Unirse Prode</a>
-        <a routerLink="/ver-prode" *ngIf="estaLogueado()" routerLinkActive="active">Ver Prode</a>
-        <a routerLink="/mi-perfil" *ngIf="estaLogueado()" routerLinkActive="active">Perfil</a>
+    <div class="nav-links" [class.abierto]="menuAbierto()">
+      <a routerLink="/calendario" routerLinkActive="active" (click)="cerrarMenu()">
+        Calendario
+      </a>
+      <a routerLink="/pilotos" routerLinkActive="active" (click)="cerrarMenu()">
+        Pilotos
+      </a>
 
-        <a *ngIf="esAdmin()" routerLink="/dashboard/usuarios" routerLinkActive="active">Usuarios</a>
-        <a *ngIf="esAdmin()" routerLink="/dashboard/estadisticas" routerLinkActive="active">Estadísticas</a>
+      @if (auth.estaLogueado()) {
+        <a routerLink="/mis-prodes" routerLinkActive="active" (click)="cerrarMenu()">
+          Mis prodes
+        </a>
+        <a routerLink="/crear-prode" routerLinkActive="active" (click)="cerrarMenu()">
+          Crear
+        </a>
+        <a routerLink="/unirse-prode" routerLinkActive="active" (click)="cerrarMenu()">
+          Unirse
+        </a>
+      }
 
-        <a routerLink="/login" *ngIf="!estaLogueado()" routerLinkActive="active" class="btn-nav-login">Login</a>
-        <a routerLink="/registro" *ngIf="!estaLogueado()" routerLinkActive="active" class="btn-nav-registro">Registrarse</a>
+      @if (auth.esAdmin()) {
+        <a routerLink="/admin/usuarios" routerLinkActive="active" (click)="cerrarMenu()">
+          Usuarios
+        </a>
+        <a routerLink="/admin/estadisticas" routerLinkActive="active" (click)="cerrarMenu()">
+          Admin
+        </a>
+      }
 
-        <button class="btn-logout" *ngIf="estaLogueado()" (click)="logout()">
-        Cerrar Sesión
-        </button>
+      <div class="nav-auth">
+        @if (auth.estaLogueado()) {
+          <a routerLink="/mi-perfil" class="nav-usuario" (click)="cerrarMenu()">
+            <span class="avatar">{{ auth.usuario()?.username?.charAt(0)?.toUpperCase() }}</span>
+            <span class="nav-usuario-nombre">{{ auth.usuario()?.username }}</span>
+          </a>
+          <button class="btn-logout" type="button" (click)="logout()">
+            Salir
+          </button>
+        } @else {
+          <a routerLink="/login" class="btn-nav btn-nav-login" (click)="cerrarMenu()">
+            Ingresar
+          </a>
+          <a routerLink="/registro" class="btn-nav btn-nav-registro" (click)="cerrarMenu()">
+            Registrarse
+          </a>
+        }
+      </div>
     </div>
+  </div>
 </nav>
