@@ -99,6 +99,17 @@ npm start
 
 La app queda disponible en `http://localhost:4200` y consume la API en `http://localhost:3000/api`.
 
+## ☁️ Deploy
+
+La guía completa para publicar en Vercel (frontend + API) está en **[DEPLOY.md](DEPLOY.md)**.
+
+Resumen:
+
+1. Proyecto Vercel `prode-api` con Root Directory `backend/prode-api` y las variables de entorno de producción (`DB_SYNC=false`, `CORS_ORIGIN`, etc.).
+2. Proyecto Vercel `prode` con Root Directory `frontend/prodee` y `API_URL=https://<api>.vercel.app/api`.
+3. Actualizar `CORS_ORIGIN` del backend con la URL del frontend.
+4. Ejecutar `scripts/limpiar-datos-prueba.sql` y cambiar `ADMIN_PASSWORD` / `JWT_SECRET` antes de invitar gente.
+
 ## 🗓️ Cargar datos de F1
 
 Los datos de F1 no vienen incluidos: hay que sincronizarlos una vez.
@@ -156,10 +167,12 @@ El pronóstico se cierra al inicio de la clasificación (`fechaClasificacion`) o
 # Backend
 cd backend/prode-api
 npm run build
+npm test
 
 # Frontend
 cd frontend/prodee
 npm run build
+npx ng test --watch=false
 ```
 
 ## 🔮 Visión

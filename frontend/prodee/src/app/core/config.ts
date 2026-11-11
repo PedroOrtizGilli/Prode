@@ -1,5 +1,4 @@
-const host =
-  typeof window !== 'undefined' ? window.location.hostname : 'localhost';
+import { environment } from '../../environments/environment';
 
 /** URL base de la API de NestJS. */
-export const API_URL = `http://${host}:3000/api`;
+export const API_URL = environment.apiUrl;

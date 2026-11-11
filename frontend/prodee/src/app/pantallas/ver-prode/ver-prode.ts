@@ -148,13 +148,16 @@ export class VerProde implements OnInit {
     return new Date(limite).getTime() <= Date.now();
   }
 
-  protected seleccionarCarrera(carrera: CarreraProde): void {
+  protected seleccionarCarrera(
+    carrera: CarreraProde,
+    limpiarMensaje = true,
+  ): void {
     const prode = this.prode();
     if (!prode) return;
 
     this.carreraSel.set(carrera);
     this.pronosticosGrupo.set([]);
-    this.mensaje.set(null);
+    if (limpiarMensaje) this.mensaje.set(null);
     this.errorForm.set(null);
 
     const existente = carrera.miPronostico;
@@ -352,7 +355,7 @@ export class VerProde implements OnInit {
           const actualizada = carreras.find(
             (carrera) => carrera.id === seleccionada.id,
           );
-          if (actualizada) this.seleccionarCarrera(actualizada);
+          if (actualizada) this.seleccionarCarrera(actualizada, false);
         }
       },
       error: () => undefined,

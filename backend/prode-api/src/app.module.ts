@@ -33,9 +33,18 @@ import { UsuariosModule } from './usuarios/usuarios.module';
               ? false
               : { rejectUnauthorized: false },
           autoLoadEntities: true,
-          synchronize: config.get<string>('DB_SYNC') !== 'false',
+          // En producción (Vercel) NODE_ENV=production y el esquema ya existe:
+          // nunca sincronizar automáticamente para evitar bloqueos entre instancias.
+          synchronize:
+            config.get<string>('DB_SYNC') !== undefined
+              ? config.get<string>('DB_SYNC') === 'true'
+              : process.env.NODE_ENV !== 'production',
           uuidExtension: 'pgcrypto',
           logging: config.get<string>('DB_LOGGING') === 'true',
+          extra: {
+            // Pool pequeño: cada instancia serverless abre sus propias conexiones.
+            max: Number(config.get<string>('DB_POOL_MAX') ?? 5),
+          },
         };
       },
     }),
