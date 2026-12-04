@@ -2,11 +2,56 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { API_URL } from '../core/config';
 
+export type TipoRegla =
+  | 'top'
+  | 'posicion'
+  | 'pole'
+  | 'vuelta_rapida'
+  | 'booleano';
+
+export type CondicionBooleana =
+  | 'pole_gana'
+  | 'piloto_gana'
+  | 'piloto_podio'
+  | 'equipo_gana'
+  | 'piloto_abandona';
+
+export interface ReglaPuntaje {
+  id: string;
+  nombre: string;
+  tipo: TipoRegla;
+  puntos: number;
+  posiciones?: number;
+  pilotoId?: string;
+  condicion?: CondicionBooleana;
+  objetivoId?: string;
+}
+
 export interface ReglasProde {
-  posiciones: number;
-  puntosPorPosicion: number[];
-  puntosPole: number;
-  puntosVueltaRapida: number;
+  reglas: ReglaPuntaje[];
+}
+
+export type ValorRespuesta = string | number | boolean | string[] | null;
+
+export interface RespuestaRegla {
+  reglaId: string;
+  valor: ValorRespuesta;
+}
+
+export interface DetalleRegla {
+  reglaId: string;
+  nombre: string;
+  tipo: TipoRegla;
+  valorPronosticado: ValorRespuesta;
+  valorReal: ValorRespuesta;
+  aciertos: number;
+  acerto: boolean;
+  puntos: number;
+}
+
+export interface DesglosePuntaje {
+  reglas: DetalleRegla[];
+  total: number;
 }
 
 export interface UsuarioPublico {
@@ -57,27 +102,12 @@ export interface RankingProde extends UsuarioPublico {
   posicion: number;
 }
 
-export interface DesglosePuntaje {
-  posiciones: Array<{
-    posicion: number;
-    pilotoPronosticadoId: string | null;
-    pilotoRealId: string | null;
-    acerto: boolean;
-    puntos: number;
-  }>;
-  pole: { acerto: boolean; puntos: number };
-  vueltaRapida: { acerto: boolean; puntos: number };
-  total: number;
-}
-
 export interface Pronostico {
   id: string;
   prodeId: string;
   usuarioId: string;
   carreraId: string;
-  pilotoIds: string[];
-  polePilotoId: string | null;
-  vueltaRapidaPilotoId: string | null;
+  respuestas: RespuestaRegla[];
   puntos: number;
   desglose: DesglosePuntaje | null;
   creadoEn: string;
@@ -88,6 +118,8 @@ export interface Pronostico {
 export interface ResultadoProde {
   polePilotoId: string | null;
   vueltaRapidaPilotoId: string | null;
+  equipoGanadorId: string | null;
+  abandonos: string[];
   clasificacion: string[];
 }
 
@@ -110,14 +142,63 @@ export interface CarreraProde {
 export interface CrearProdePayload {
   nombre: string;
   descripcion?: string;
-  temporada?: number;
   reglas: ReglasProde;
 }
 
 export interface GuardarPronosticoPayload {
-  pilotoIds: string[];
-  polePilotoId: string | null;
-  vueltaRapidaPilotoId: string | null;
+  respuestas: RespuestaRegla[];
+}
+
+export const ETIQUETAS_TIPO_REGLA: Record<TipoRegla, string> = {
+  top: 'Top / podio',
+  posicion: 'Posición de un piloto',
+  pole: 'Pole position',
+  vuelta_rapida: 'Vuelta rápida',
+  booleano: 'Sí / No',
+};
+
+export const TIPOS_REGLA: TipoRegla[] = [
+  'top',
+  'posicion',
+  'pole',
+  'vuelta_rapida',
+  'booleano',
+];
+
+export interface DefinicionCondicion {
+  valor: CondicionBooleana;
+  etiqueta: string;
+  objetivo: 'piloto' | 'equipo' | null;
+}
+
+export const DEFINICIONES_CONDICION: DefinicionCondicion[] = [
+  { valor: 'pole_gana', etiqueta: 'La pole gana la carrera', objetivo: null },
+  {
+    valor: 'piloto_gana',
+    etiqueta: 'Un piloto gana la carrera',
+    objetivo: 'piloto',
+  },
+  {
+    valor: 'piloto_podio',
+    etiqueta: 'Un piloto termina en el podio',
+    objetivo: 'piloto',
+  },
+  {
+    valor: 'equipo_gana',
+    etiqueta: 'Un equipo gana la carrera',
+    objetivo: 'equipo',
+  },
+  {
+    valor: 'piloto_abandona',
+    etiqueta: 'Un piloto abandona la carrera',
+    objetivo: 'piloto',
+  },
+];
+
+export function definicionCondicion(
+  condicion: CondicionBooleana | undefined,
+): DefinicionCondicion | undefined {
+  return DEFINICIONES_CONDICION.find((item) => item.valor === condicion);
 }
 
 @Injectable({ providedIn: 'root' })

@@ -27,8 +27,8 @@
   <section class="contenedor">
     <h1 class="page-title">Crear prode</h1>
     <p class="page-subtitle">
-      Definí las reglas ahora: quedan bloqueadas para todas las carreras del
-      prode.
+      Temporada {{ anioActual }}. Definí las reglas ahora: quedan bloqueadas
+      para todas las carreras del prode.
     </p>
 
     @if (error()) {
@@ -62,79 +62,181 @@
           ></textarea>
         </div>
 
-        <div class="campo">
-          <label for="temporada">Temporada</label>
-          <select
-            id="temporada"
-            [value]="temporada()"
-            (change)="temporada.set(+$any($event.target).value)"
-          >
-            @for (anio of temporadas; track anio) {
-              <option [value]="anio">{{ anio }}</option>
-            }
-          </select>
-        </div>
-
         <h2 class="bloque-titulo mt-3">Reglas de puntaje</h2>
+        <p class="pequeno suave mt-0">
+          Armá tus propias categorías. Las respuestas se corrigen solas con los
+          resultados oficiales de la F1.
+        </p>
 
-        <div class="campo">
-          <label for="posiciones">Posiciones a pronosticar</label>
-          <select
-            id="posiciones"
-            [value]="posiciones()"
-            (change)="cambiarPosiciones(+$any($event.target).value)"
-          >
-            @for (cantidad of [3, 4, 5, 6, 7, 8, 9, 10]; track cantidad) {
-              <option [value]="cantidad">
-                Top {{ cantidad }}{{ cantidad === 3 ? ' (podio)' : '' }}
-              </option>
-            }
-          </select>
-          <span class="pequeno suave">
-            Cada jugador elegirá el orden exacto de estas posiciones.
-          </span>
-        </div>
+        <div class="reglas-lista">
+          @for (regla of reglas(); track regla.id; let i = $index) {
+            <article class="regla-card">
+              <header class="fila entre regla-cabecera">
+                <span class="regla-num">Regla {{ i + 1 }}</span>
+                <button
+                  class="btn btn-peligro btn-sm"
+                  type="button"
+                  (click)="eliminarRegla(regla.id)"
+                >
+                  Quitar
+                </button>
+              </header>
 
-        <div class="puntos-grid">
-          @for (punto of puntos(); track $index) {
-            <label class="punto-campo">
-              <span>{{ $index + 1 }}º</span>
-              <input
-                type="number"
-                min="0"
-                max="100"
-                [value]="punto"
-                (input)="setPunto($index, $any($event.target).value)"
-              />
-            </label>
+              <div class="form-grid">
+                <div class="campo">
+                  <label>Nombre</label>
+                  <input
+                    type="text"
+                    maxlength="80"
+                    placeholder="Ej: Podio de la carrera"
+                    [value]="regla.nombre"
+                    (input)="setNombre(regla.id, $any($event.target).value)"
+                  />
+                </div>
+
+                <div class="campo">
+                  <label>Tipo</label>
+                  <select
+                    [value]="regla.tipo"
+                    (change)="setTipo(regla.id, $any($event.target).value)"
+                  >
+                    @for (tipo of tiposRegla; track tipo) {
+                      <option [value]="tipo" [selected]="tipo === regla.tipo">
+                        {{ etiquetasTipo[tipo] }}
+                      </option>
+                    }
+                  </select>
+                </div>
+              </div>
+
+              @if (regla.tipo === 'top') {
+                <div class="campo">
+                  <label>Cantidad de posiciones</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="20"
+                    [value]="regla.posiciones ?? 3"
+                    (input)="setPosiciones(regla.id, $any($event.target).value)"
+                  />
+                  <span class="pequeno suave">
+                    El jugador elige un piloto por cada posición.
+                  </span>
+                </div>
+              }
+
+              @if (regla.tipo === 'posicion') {
+                <div class="campo">
+                  <label>Piloto</label>
+                  <select
+                    [value]="regla.pilotoId ?? ''"
+                    (change)="setPiloto(regla.id, $any($event.target).value)"
+                  >
+                    <option value="">Elegir piloto…</option>
+                    @for (piloto of pilotos(); track piloto.id) {
+                      <option
+                        [value]="piloto.id"
+                        [selected]="piloto.id === regla.pilotoId"
+                      >
+                        {{ piloto.nombreCompleto }}
+                      </option>
+                    }
+                  </select>
+                </div>
+              }
+
+              @if (regla.tipo === 'booleano') {
+                <div class="campo">
+                  <label>Condición</label>
+                  <select
+                    [value]="regla.condicion ?? ''"
+                    (change)="setCondicion(regla.id, $any($event.target).value)"
+                  >
+                    @for (definicion of definiciones; track definicion.valor) {
+                      <option
+                        [value]="definicion.valor"
+                        [selected]="definicion.valor === regla.condicion"
+                      >
+                        {{ definicion.etiqueta }}
+                      </option>
+                    }
+                  </select>
+                </div>
+
+                @if (definicion(regla); as def) {
+                  @if (def.objetivo === 'piloto') {
+                    <div class="campo">
+                      <label>Piloto</label>
+                      <select
+                        [value]="regla.objetivoId ?? ''"
+                        (change)="setObjetivo(regla.id, $any($event.target).value)"
+                      >
+                        <option value="">Elegir piloto…</option>
+                        @for (piloto of pilotos(); track piloto.id) {
+                          <option
+                            [value]="piloto.id"
+                            [selected]="piloto.id === regla.objetivoId"
+                          >
+                            {{ piloto.nombreCompleto }}
+                          </option>
+                        }
+                      </select>
+                    </div>
+                  }
+                  @if (def.objetivo === 'equipo') {
+                    <div class="campo">
+                      <label>Equipo</label>
+                      <select
+                        [value]="regla.objetivoId ?? ''"
+                        (change)="setObjetivo(regla.id, $any($event.target).value)"
+                      >
+                        <option value="">Elegir equipo…</option>
+                        @for (equipo of equipos(); track equipo.id) {
+                          <option
+                            [value]="equipo.id"
+                            [selected]="equipo.id === regla.objetivoId"
+                          >
+                            {{ equipo.nombre }}
+                          </option>
+                        }
+                      </select>
+                    </div>
+                  }
+                }
+              }
+
+              <div class="campo">
+                <label>Puntos si acertás</label>
+                <input
+                  type="number"
+                  min="0"
+                  max="100"
+                  [value]="regla.puntos"
+                  (input)="setPuntos(regla.id, $any($event.target).value)"
+                />
+                @if (regla.tipo === 'top') {
+                  <span class="pequeno suave">
+                    Se suman por cada posición correcta.
+                  </span>
+                }
+              </div>
+            </article>
           }
         </div>
 
-        <div class="form-grid mt-2">
-          <div class="campo">
-            <label for="pole">Puntos por pole</label>
-            <input
-              id="pole"
-              type="number"
-              min="0"
-              max="100"
-              [value]="puntosPole()"
-              (input)="setPuntosPole($any($event.target).value)"
-            />
+        @if (!reglas().length) {
+          <div class="reglas-vacio">
+            Todavía no agregaste reglas. Empezá con el botón de abajo.
           </div>
+        }
 
-          <div class="campo">
-            <label for="vuelta">Puntos por vuelta rápida</label>
-            <input
-              id="vuelta"
-              type="number"
-              min="0"
-              max="100"
-              [value]="puntosVueltaRapida()"
-              (input)="setPuntosVueltaRapida($any($event.target).value)"
-            />
-          </div>
-        </div>
+        <button
+          class="btn btn-secundario btn-bloque mt-2"
+          type="button"
+          (click)="agregarRegla()"
+        >
+          + Agregar regla
+        </button>
 
         <button class="btn btn-primario btn-bloque mt-2" type="submit" [disabled]="cargando()">
           {{ cargando() ? 'Creando…' : 'Crear prode' }}
@@ -148,19 +250,11 @@
 
         <div class="resumen-dato">
           <span>Temporada</span>
-          <strong>{{ temporada() }}</strong>
+          <strong>{{ anioActual }}</strong>
         </div>
         <div class="resumen-dato">
-          <span>Posiciones</span>
-          <strong>Top {{ posiciones() }}</strong>
-        </div>
-        <div class="resumen-dato">
-          <span>Pole</span>
-          <strong>{{ puntosPole() }} pts</strong>
-        </div>
-        <div class="resumen-dato">
-          <span>Vuelta rápida</span>
-          <strong>{{ puntosVueltaRapida() }} pts</strong>
+          <span>Reglas</span>
+          <strong>{{ reglas().length }}</strong>
         </div>
 
         <div class="resumen-total">
@@ -169,10 +263,12 @@
         </div>
 
         <ol class="resumen-posiciones">
-          @for (punto of puntos(); track $index) {
+          @for (regla of reglas(); track regla.id) {
             <li>
-              <span>{{ $index + 1 }}º puesto</span>
-              <strong>{{ punto }} pts</strong>
+              <span>{{ regla.nombre || 'Regla sin nombre' }}</span>
+              <strong>
+                {{ regla.tipo === 'top' ? regla.puntos * (regla.posiciones ?? 0) : regla.puntos }} pts
+              </strong>
             </li>
           }
         </ol>

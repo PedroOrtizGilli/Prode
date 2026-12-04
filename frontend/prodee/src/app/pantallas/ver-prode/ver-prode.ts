@@ -10,24 +10,22 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import {
   CarreraProde,
+  ETIQUETAS_TIPO_REGLA,
   MiembroProde,
   ProdeDetalle,
   Prodes,
   Pronostico,
   RankingProde,
+  ReglaPuntaje,
+  RespuestaRegla,
+  ValorRespuesta,
+  definicionCondicion,
 } from '../../Servicios/prodes';
-import { F1, Piloto } from '../../Servicios/f1';
+import { Equipo, F1, Piloto } from '../../Servicios/f1';
 import { Auth } from '../../Servicios/auth';
 import { mensajeError } from '../../core/errores';
 
 type Tab = 'pronosticos' | 'ranking' | 'miembros' | 'reglas';
-
-interface FilaComparativa {
-  posicion: number;
-  realId: string | null;
-  mioId: string | null;
-  acerto: boolean;
-}
 
 @Component({
   selector: 'app-ver-prode',
@@ -45,9 +43,16 @@ export class VerProde implements OnInit {
   protected readonly prode = signal<ProdeDetalle | null>(null);
   protected readonly carreras = signal<CarreraProde[]>([]);
   protected readonly pilotos = signal<Piloto[]>([]);
+  protected readonly equipos = signal<Equipo[]>([]);
   protected readonly ranking = signal<RankingProde[]>([]);
   protected readonly miembros = signal<MiembroProde[]>([]);
   protected readonly pronosticosGrupo = signal<Pronostico[]>([]);
+
+  protected readonly etiquetasTipo = ETIQUETAS_TIPO_REGLA;
+  protected readonly posicionesFinales = Array.from(
+    { length: 20 },
+    (_, indice) => indice + 1,
+  );
 
   protected readonly tab = signal<Tab>('pronosticos');
   protected readonly cargando = signal(true);
@@ -59,16 +64,23 @@ export class VerProde implements OnInit {
   protected readonly cargandoGrupo = signal(false);
 
   protected readonly carreraSel = signal<CarreraProde | null>(null);
-  protected readonly seleccion = signal<Array<string | null>>([]);
-  protected readonly pole = signal<string | null>(null);
-  protected readonly vuelta = signal<string | null>(null);
+  protected readonly respuestas = signal<Record<string, ValorRespuesta>>({});
 
   protected readonly esCreador = computed(
     () => this.prode()?.miRol === 'creador',
   );
 
+  protected readonly reglas = computed<ReglaPuntaje[]>(() => {
+    const prode = this.prode();
+    return Array.isArray(prode?.reglas?.reglas) ? prode.reglas.reglas : [];
+  });
+
   protected readonly pilotoPorId = computed<Record<string, Piloto>>(() =>
     Object.fromEntries(this.pilotos().map((piloto) => [piloto.id, piloto])),
+  );
+
+  protected readonly equipoPorId = computed<Record<string, Equipo>>(() =>
+    Object.fromEntries(this.equipos().map((equipo) => [equipo.id, equipo])),
   );
 
   protected readonly carrerasOrdenadas = computed(() =>
@@ -79,24 +91,6 @@ export class VerProde implements OnInit {
       return cerradaA ? b.ronda - a.ronda : a.ronda - b.ronda;
     }),
   );
-
-  protected readonly comparativa = computed<FilaComparativa[]>(() => {
-    const carrera = this.carreraSel();
-    const prode = this.prode();
-    const resultado = carrera?.resultado;
-    if (!carrera || !prode || !resultado) return [];
-
-    return Array.from({ length: prode.reglas.posiciones }, (_, indice) => {
-      const realId = resultado.clasificacion[indice] ?? null;
-      const mioId = carrera.miPronostico?.pilotoIds[indice] ?? null;
-      return {
-        posicion: indice + 1,
-        realId,
-        mioId,
-        acerto: Boolean(mioId) && mioId === realId,
-      };
-    });
-  });
 
   protected readonly totalPronosticos = computed(
     () => this.carreras().filter((carrera) => carrera.miPronostico).length,
@@ -115,13 +109,15 @@ export class VerProde implements OnInit {
       ranking: this.prodesSvc.ranking(id),
       miembros: this.prodesSvc.miembros(id),
       pilotos: this.f1.pilotos(),
+      equipos: this.f1.equipos(),
     }).subscribe({
-      next: ({ prode, carreras, ranking, miembros, pilotos }) => {
+      next: ({ prode, carreras, ranking, miembros, pilotos, equipos }) => {
         this.prode.set(prode);
         this.carreras.set(carreras);
         this.ranking.set(ranking);
         this.miembros.set(miembros);
         this.pilotos.set(pilotos);
+        this.equipos.set(equipos);
 
         const proxima =
           carreras.find((carrera) => !this.cerrada(carrera)) ??
@@ -160,43 +156,78 @@ export class VerProde implements OnInit {
     if (limpiarMensaje) this.mensaje.set(null);
     this.errorForm.set(null);
 
-    const existente = carrera.miPronostico;
-    const base = existente?.pilotoIds ?? [];
-
-    this.seleccion.set(
-      Array.from(
-        { length: prode.reglas.posiciones },
-        (_, indice) => base[indice] ?? null,
-      ),
+    const existentes = new Map(
+      (carrera.miPronostico?.respuestas ?? []).map((respuesta) => [
+        respuesta.reglaId,
+        respuesta.valor,
+      ]),
     );
-    this.pole.set(existente?.polePilotoId ?? null);
-    this.vuelta.set(existente?.vueltaRapidaPilotoId ?? null);
+
+    const inicial: Record<string, ValorRespuesta> = {};
+    for (const regla of this.reglas()) {
+      inicial[regla.id] = this.valorInicial(
+        regla,
+        existentes.get(regla.id),
+      );
+    }
+
+    this.respuestas.set(inicial);
   }
 
-  protected opciones(indice: number): Piloto[] {
+  protected valor(reglaId: string): ValorRespuesta {
+    return this.respuestas()[reglaId] ?? null;
+  }
+
+  protected valorTop(reglaId: string, indice: number): string {
+    const valor = this.respuestas()[reglaId];
+    return Array.isArray(valor) ? (valor[indice] ?? '') : '';
+  }
+
+  protected opcionesTop(reglaId: string, indice: number): Piloto[] {
+    const valor = this.respuestas()[reglaId];
+    const todos = Array.isArray(valor) ? valor : [];
     const usados = new Set(
-      this.seleccion().filter(
+      todos.filter(
         (id, posicion) => posicion !== indice && Boolean(id),
-      ),
+      ) as string[],
     );
-    return this.pilotos().filter((piloto) => !usados.has(piloto.id));
+    const actual = todos[indice];
+    return this.pilotos().filter(
+      (piloto) => piloto.id === actual || !usados.has(piloto.id),
+    );
   }
 
-  protected setPiloto(indice: number, valor: string): void {
-    const pilotoId = valor || null;
-    this.seleccion.update((actual) => {
-      const copia = [...actual];
+  protected setTop(
+    reglaId: string,
+    indice: number,
+    pilotoId: string,
+  ): void {
+    this.respuestas.update((actuales) => {
+      const valor = actuales[reglaId];
+      const copia = Array.isArray(valor) ? [...valor] : [];
       copia[indice] = pilotoId;
-      return copia;
+      return { ...actuales, [reglaId]: copia };
     });
   }
 
-  protected setPole(valor: string): void {
-    this.pole.set(valor || null);
+  protected setPosicion(reglaId: string, valor: string): void {
+    this.setValor(reglaId, valor ? Number(valor) : null);
   }
 
-  protected setVuelta(valor: string): void {
-    this.vuelta.set(valor || null);
+  protected setPilotoRespuesta(reglaId: string, valor: string): void {
+    this.setValor(reglaId, valor || null);
+  }
+
+  protected setBooleano(reglaId: string, valor: boolean): void {
+    this.setValor(reglaId, valor);
+  }
+
+  protected rangoPosiciones(regla: ReglaPuntaje): number[] {
+    return Array.from({ length: regla.posiciones ?? 0 }, (_, i) => i + 1);
+  }
+
+  protected definicion(regla: ReglaPuntaje) {
+    return definicionCondicion(regla.condicion);
   }
 
   protected guardar(): void {
@@ -205,9 +236,58 @@ export class VerProde implements OnInit {
 
     if (!prode || !carrera) return;
 
-    if (this.seleccion().some((id) => !id)) {
-      this.errorForm.set('Completá todas las posiciones antes de guardar.');
-      return;
+    const respuestas: RespuestaRegla[] = [];
+
+    for (const regla of this.reglas()) {
+      const valor = this.respuestas()[regla.id];
+
+      if (regla.tipo === 'top') {
+        const pilotos = Array.isArray(valor) ? valor : [];
+        const cantidad = regla.posiciones ?? 0;
+
+        if (pilotos.length !== cantidad || pilotos.some((id) => !id)) {
+          this.errorForm.set(
+            `Completá las ${cantidad} posiciones de "${regla.nombre}".`,
+          );
+          return;
+        }
+
+        if (new Set(pilotos).size !== pilotos.length) {
+          this.errorForm.set(
+            `No repitas pilotos en "${regla.nombre}".`,
+          );
+          return;
+        }
+
+        respuestas.push({ reglaId: regla.id, valor: pilotos });
+        continue;
+      }
+
+      if (regla.tipo === 'posicion') {
+        if (typeof valor !== 'number') {
+          this.errorForm.set(`Elegí una posición en "${regla.nombre}".`);
+          return;
+        }
+        respuestas.push({ reglaId: regla.id, valor });
+        continue;
+      }
+
+      if (regla.tipo === 'pole' || regla.tipo === 'vuelta_rapida') {
+        if (typeof valor !== 'string' || !valor) {
+          this.errorForm.set(`Elegí un piloto en "${regla.nombre}".`);
+          return;
+        }
+        respuestas.push({ reglaId: regla.id, valor });
+        continue;
+      }
+
+      if (regla.tipo === 'booleano') {
+        if (typeof valor !== 'boolean') {
+          this.errorForm.set(`Respondé "${regla.nombre}".`);
+          return;
+        }
+        respuestas.push({ reglaId: regla.id, valor });
+      }
     }
 
     this.guardando.set(true);
@@ -215,11 +295,7 @@ export class VerProde implements OnInit {
     this.mensaje.set(null);
 
     this.prodesSvc
-      .guardarPronostico(prode.id, carrera.id, {
-        pilotoIds: this.seleccion() as string[],
-        polePilotoId: this.pole(),
-        vueltaRapidaPilotoId: this.vuelta(),
-      })
+      .guardarPronostico(prode.id, carrera.id, { respuestas })
       .subscribe({
         next: (pronostico) => {
           this.carreras.update((lista) =>
@@ -324,12 +400,115 @@ export class VerProde implements OnInit {
     return this.pilotoPorId()[id]?.codigo ?? '—';
   }
 
+  protected nombreObjetivo(regla: ReglaPuntaje): string {
+    if (!regla.objetivoId) return '';
+    if (regla.condicion === 'equipo_gana') {
+      return this.equipoPorId()[regla.objetivoId]?.nombre ?? regla.objetivoId;
+    }
+    return this.nombrePiloto(regla.objetivoId);
+  }
+
+  protected descripcionRegla(regla: ReglaPuntaje): string {
+    switch (regla.tipo) {
+      case 'top':
+        return `Top ${regla.posiciones ?? 0} · ${regla.puntos} pts por posición`;
+      case 'posicion':
+        return `Posición final de ${this.nombrePiloto(regla.pilotoId)}`;
+      case 'pole':
+        return 'Piloto que hace la pole position';
+      case 'vuelta_rapida':
+        return 'Piloto con la vuelta rápida';
+      case 'booleano': {
+        const definicion = definicionCondicion(regla.condicion);
+        const objetivo = this.nombreObjetivo(regla);
+        if (!definicion) return 'Condición';
+        return objetivo
+          ? `${definicion.etiqueta} · ${objetivo}`
+          : definicion.etiqueta;
+      }
+      default:
+        return '';
+    }
+  }
+
+  protected formatearValor(
+    regla: ReglaPuntaje,
+    valor: ValorRespuesta | undefined,
+  ): string {
+    if (valor === null || valor === undefined) return '—';
+
+    switch (regla.tipo) {
+      case 'top':
+        return Array.isArray(valor) && valor.length
+          ? valor.map((id) => this.nombrePiloto(id)).join(', ')
+          : '—';
+      case 'posicion':
+        return `${valor}º`;
+      case 'pole':
+      case 'vuelta_rapida':
+        return this.nombrePiloto(String(valor));
+      case 'booleano':
+        return valor ? 'Sí' : 'No';
+      default:
+        return String(valor);
+    }
+  }
+
+  protected valorDePronostico(
+    pronostico: Pronostico,
+    reglaId: string,
+  ): ValorRespuesta | undefined {
+    return pronostico.respuestas?.find(
+      (respuesta) => respuesta.reglaId === reglaId,
+    )?.valor;
+  }
+
+  protected detalleDe(reglaId: string) {
+    return (
+      this.carreraSel()?.miPronostico?.desglose?.reglas.find(
+        (detalle) => detalle.reglaId === reglaId,
+      ) ?? null
+    );
+  }
+
   protected puntosCarrera(carrera: CarreraProde): number | null {
     return carrera.miPronostico ? carrera.miPronostico.puntos : null;
   }
 
   protected esMiUsuario(usuarioId: string): boolean {
     return this.auth.usuario()?.id === usuarioId;
+  }
+
+  private valorInicial(
+    regla: ReglaPuntaje,
+    previo: ValorRespuesta | undefined,
+  ): ValorRespuesta {
+    switch (regla.tipo) {
+      case 'top': {
+        const valores = Array.isArray(previo) ? previo : [];
+        return Array.from(
+          { length: regla.posiciones ?? 0 },
+          (_, indice) =>
+            typeof valores[indice] === 'string' ? valores[indice] : '',
+        );
+      }
+      case 'posicion':
+        return typeof previo === 'number' ? previo : null;
+      case 'pole':
+      case 'vuelta_rapida':
+        return typeof previo === 'string' ? previo : null;
+      case 'booleano':
+        return typeof previo === 'boolean' ? previo : false;
+      default:
+        return null;
+    }
+  }
+
+  private setValor(reglaId: string, valor: ValorRespuesta): void {
+    this.respuestas.update((actuales) => ({
+      ...actuales,
+      [reglaId]: valor,
+    }));
   }
 
   private refrescarResumen(): void {

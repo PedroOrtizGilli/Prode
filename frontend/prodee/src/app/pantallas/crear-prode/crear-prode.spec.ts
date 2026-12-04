@@ -7,7 +7,33 @@ import {
 } from '@angular/router';
 import { of, throwError } from 'rxjs';
 import { Prodes } from '../../Servicios/prodes';
+import { F1, Piloto } from '../../Servicios/f1';
 import { CrearProde } from './crear-prode';
+
+const pilotos: Piloto[] = [
+  {
+    id: 'p1',
+    numero: 1,
+    codigo: 'VER',
+    nombre: 'Max',
+    apellido: 'Verstappen',
+    nombreCompleto: 'Max Verstappen',
+    nacionalidad: 'NL',
+    equipoId: 'e1',
+    equipo: null,
+  },
+  {
+    id: 'p2',
+    numero: 4,
+    codigo: 'NOR',
+    nombre: 'Lando',
+    apellido: 'Norris',
+    nombreCompleto: 'Lando Norris',
+    nacionalidad: 'GB',
+    equipoId: 'e2',
+    equipo: null,
+  },
+];
 
 describe('CrearProde', () => {
   let fixture: ComponentFixture<CrearProde>;
@@ -26,6 +52,13 @@ describe('CrearProde', () => {
           useValue: { snapshot: { paramMap: convertToParamMap({}) } },
         },
         { provide: Prodes, useValue: prodes },
+        {
+          provide: F1,
+          useValue: {
+            pilotos: vi.fn(() => of(pilotos)),
+            equipos: vi.fn(() => of([])),
+          },
+        },
       ],
     }).compileComponents();
 
@@ -35,49 +68,91 @@ describe('CrearProde', () => {
     fixture.detectChanges();
   });
 
-  it('arranca con top 10 y el puntaje por defecto', () => {
+  it('arranca sin reglas y con la temporada en curso', () => {
     const c = fixture.componentInstance as any;
 
-    expect(c.posiciones()).toBe(10);
-    expect(c.puntos()).toEqual([10, 6, 4, 3, 2, 1, 0, 0, 0, 0]);
-    expect(c.totalMaximo()).toBe(31);
+    expect(c.reglas()).toEqual([]);
+    expect(c.anioActual).toBe(new Date().getFullYear());
+    expect(c.totalMaximo()).toBe(0);
+    expect(c.pilotos()).toHaveLength(2);
   });
 
-  it('cambiar la cantidad de posiciones recorta o completa los puntos', () => {
+  it('agrega una regla con el botón +', () => {
     const c = fixture.componentInstance as any;
 
-    c.cambiarPosiciones(3);
-    expect(c.posiciones()).toBe(3);
-    expect(c.puntos()).toEqual([10, 6, 4]);
+    c.agregarRegla();
 
-    c.cambiarPosiciones(6);
-    expect(c.puntos()).toEqual([10, 6, 4, 3, 2, 1]);
+    expect(c.reglas()).toHaveLength(1);
+    expect(c.reglas()[0]).toMatchObject({
+      nombre: 'Top / podio',
+      tipo: 'top',
+      puntos: 5,
+      posiciones: 3,
+    });
+    expect(c.totalMaximo()).toBe(15);
   });
 
-  it('normaliza los puntos ingresados entre 0 y 100', () => {
+  it('cambia el tipo de regla y ajusta sus campos', () => {
     const c = fixture.componentInstance as any;
+    c.agregarRegla();
+    const id = c.reglas()[0].id;
 
-    c.setPunto(0, '150');
-    c.setPunto(1, '-20');
-    c.setPunto(2, 'abc');
-    c.setPunto(3, '7.6');
+    c.setTipo(id, 'posicion');
+    expect(c.reglas()[0]).toMatchObject({ tipo: 'posicion', pilotoId: 'p1' });
 
-    expect(c.puntos().slice(0, 4)).toEqual([100, 0, 0, 8]);
+    c.setTipo(id, 'booleano');
+    expect(c.reglas()[0]).toMatchObject({
+      tipo: 'booleano',
+      condicion: 'pole_gana',
+    });
+
+    c.setCondicion(id, 'piloto_gana');
+    expect(c.reglas()[0]).toMatchObject({
+      condicion: 'piloto_gana',
+      objetivoId: 'p1',
+    });
+
+    c.setObjetivo(id, 'p2');
+    expect(c.reglas()[0].objetivoId).toBe('p2');
   });
 
-  it('normaliza los puntos de pole y vuelta rápida', () => {
+  it('normaliza los puntos y las posiciones', () => {
     const c = fixture.componentInstance as any;
+    c.agregarRegla();
+    const id = c.reglas()[0].id;
 
-    c.setPuntosPole('250');
-    c.setPuntosVueltaRapida('-1');
+    c.setPuntos(id, '150');
+    expect(c.reglas()[0].puntos).toBe(100);
 
-    expect(c.puntosPole()).toBe(100);
-    expect(c.puntosVueltaRapida()).toBe(0);
+    c.setPuntos(id, '-5');
+    expect(c.reglas()[0].puntos).toBe(0);
+
+    c.setPuntos(id, '7.6');
+    expect(c.reglas()[0].puntos).toBe(8);
+
+    c.setPosiciones(id, '0');
+    expect(c.reglas()[0].posiciones).toBe(1);
+
+    c.setPosiciones(id, '50');
+    expect(c.reglas()[0].posiciones).toBe(20);
+  });
+
+  it('elimina una regla', () => {
+    const c = fixture.componentInstance as any;
+    c.agregarRegla();
+    c.agregarRegla();
+    const id = c.reglas()[0].id;
+
+    c.eliminarRegla(id);
+
+    expect(c.reglas()).toHaveLength(1);
+    expect(c.reglas()[0].id).not.toBe(id);
   });
 
   it('no crea el prode si el nombre es demasiado corto', () => {
     const c = fixture.componentInstance as any;
     c.nombre.set('  ab  ');
+    c.agregarRegla();
 
     c.crear();
 
@@ -85,26 +160,43 @@ describe('CrearProde', () => {
     expect(c.error()).toContain('al menos 3 caracteres');
   });
 
-  it('crea el prode con los datos y reglas elegidas', () => {
+  it('no crea el prode sin reglas', () => {
+    const c = fixture.componentInstance as any;
+    c.nombre.set('Los pibes');
+
+    c.crear();
+
+    expect(prodes.crear).not.toHaveBeenCalled();
+    expect(c.error()).toContain('al menos una regla');
+  });
+
+  it('crea el prode con las reglas armadas', () => {
     const creado = { id: 'p1', codigoInvitacion: 'ABC123' };
     prodes.crear.mockReturnValue(of(creado));
     const c = fixture.componentInstance as any;
     c.nombre.set('  Los pibes  ');
     c.descripcion.set('  Grupo de amigos  ');
-    c.temporada.set(2026);
-    c.cambiarPosiciones(5);
+    c.agregarRegla();
+    const id = c.reglas()[0].id;
+    c.setNombre(id, '  Podio  ');
+    c.setPuntos(id, '5');
+    c.setPosiciones(id, '3');
 
     c.crear();
 
     expect(prodes.crear).toHaveBeenCalledWith({
       nombre: 'Los pibes',
       descripcion: 'Grupo de amigos',
-      temporada: 2026,
       reglas: {
-        posiciones: 5,
-        puntosPorPosicion: [10, 6, 4, 3, 2],
-        puntosPole: 3,
-        puntosVueltaRapida: 2,
+        reglas: [
+          {
+            id,
+            nombre: 'Podio',
+            tipo: 'top',
+            puntos: 5,
+            posiciones: 3,
+          },
+        ],
       },
     });
     expect(c.creado()).toEqual(creado);
@@ -116,6 +208,7 @@ describe('CrearProde', () => {
     const c = fixture.componentInstance as any;
     c.nombre.set('Los pibes');
     c.descripcion.set('   ');
+    c.agregarRegla();
 
     c.crear();
 
@@ -124,10 +217,13 @@ describe('CrearProde', () => {
 
   it('muestra el error del backend si no se puede crear', () => {
     prodes.crear.mockReturnValue(
-      throwError(() => ({ error: { message: 'Ya existe un prode con ese nombre' } })),
+      throwError(() => ({
+        error: { message: 'Ya existe un prode con ese nombre' },
+      })),
     );
     const c = fixture.componentInstance as any;
     c.nombre.set('Los pibes');
+    c.agregarRegla();
 
     c.crear();
 

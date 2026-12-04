@@ -25,12 +25,22 @@ describe('Prodes', () => {
     const payload = {
       nombre: 'Los pibes',
       descripcion: 'Grupo de amigos',
-      temporada: 2026,
       reglas: {
-        posiciones: 5,
-        puntosPorPosicion: [10, 6, 4, 3, 2],
-        puntosPole: 3,
-        puntosVueltaRapida: 2,
+        reglas: [
+          {
+            id: 'podio',
+            nombre: 'Podio',
+            tipo: 'top' as const,
+            puntos: 5,
+            posiciones: 3,
+          },
+          {
+            id: 'pole',
+            nombre: 'Pole',
+            tipo: 'pole' as const,
+            puntos: 3,
+          },
+        ],
       },
     };
 
@@ -73,11 +83,12 @@ describe('Prodes', () => {
     http.expectOne(`${API_URL}/prodes/p1/carreras`).flush([]);
   });
 
-  it('guardarPronostico hace PUT con pilotoIds, pole y vuelta rápida', () => {
+  it('guardarPronostico hace PUT con las respuestas por regla', () => {
     const payload = {
-      pilotoIds: ['a', 'b', 'c', 'd', 'e'],
-      polePilotoId: 'a',
-      vueltaRapidaPilotoId: 'b',
+      respuestas: [
+        { reglaId: 'podio', valor: ['a', 'b', 'c'] },
+        { reglaId: 'pole', valor: 'a' },
+      ],
     };
 
     prodes.guardarPronostico('p1', 'c1', payload).subscribe();

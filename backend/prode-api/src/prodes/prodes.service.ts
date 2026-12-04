@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import type { ReglasProde } from '../common/types';
+import type { ReglasProde, TipoRegla } from '../common/types';
 import { Carrera } from '../entities/carrera.entity';
 import { ProdeMiembro } from '../entities/prode-miembro.entity';
 import { Prode } from '../entities/prode.entity';
@@ -39,7 +39,8 @@ export class ProdesService {
       this.prodes.create({
         nombre: dto.nombre.trim(),
         descripcion: dto.descripcion?.trim() || null,
-        temporada: dto.temporada ?? new Date().getFullYear(),
+        // El prode siempre juega la temporada en curso, sin selector manual.
+        temporada: new Date().getFullYear(),
         codigoInvitacion: await this.generarCodigo(),
         creadorId: usuarioId,
         reglas: dto.reglas,
@@ -267,6 +268,8 @@ export class ProdesService {
           ? {
               polePilotoId: carrera.resultado.polePilotoId,
               vueltaRapidaPilotoId: carrera.resultado.vueltaRapidaPilotoId,
+              equipoGanadorId: carrera.resultado.equipoGanadorId,
+              abandonos: carrera.resultado.abandonos,
               clasificacion: carrera.resultado.clasificacion,
             }
           : null,
@@ -339,10 +342,87 @@ export class ProdesService {
   }
 
   private validarReglas(reglas: ReglasProde): void {
-    if (reglas.puntosPorPosicion.length !== reglas.posiciones) {
-      throw new BadRequestException(
-        'La cantidad de valores de puntos debe coincidir con las posiciones',
-      );
+    const lista = Array.isArray(reglas?.reglas) ? reglas.reglas : [];
+
+    if (!lista.length) {
+      throw new BadRequestException('Agregá al menos una regla de puntaje');
+    }
+
+    if (lista.length > 20) {
+      throw new BadRequestException('Se pueden agregar hasta 20 reglas');
+    }
+
+    const ids = new Set<string>();
+
+    for (const regla of lista) {
+      if (!regla.id?.trim()) {
+        throw new BadRequestException('Cada regla necesita un identificador');
+      }
+
+      if (ids.has(regla.id)) {
+        throw new BadRequestException(
+          'No puede haber dos reglas con el mismo identificador',
+        );
+      }
+      ids.add(regla.id);
+
+      if (!regla.nombre?.trim()) {
+        throw new BadRequestException('Cada regla necesita un nombre');
+      }
+
+      if (
+        !Number.isInteger(regla.puntos) ||
+        regla.puntos < 0 ||
+        regla.puntos > 100
+      ) {
+        throw new BadRequestException(
+          `Los puntos de "${regla.nombre}" deben ser un entero entre 0 y 100`,
+        );
+      }
+
+      this.validarTipoRegla(regla.tipo, regla);
+    }
+  }
+
+  private validarTipoRegla(tipo: TipoRegla, regla: ReglasProde['reglas'][number]): void {
+    switch (tipo) {
+      case 'top':
+        if (
+          !Number.isInteger(regla.posiciones) ||
+          (regla.posiciones ?? 0) < 1 ||
+          (regla.posiciones ?? 0) > 20
+        ) {
+          throw new BadRequestException(
+            `La regla "${regla.nombre}" necesita una cantidad de posiciones entre 1 y 20`,
+          );
+        }
+        break;
+      case 'posicion':
+        if (!regla.pilotoId) {
+          throw new BadRequestException(
+            `La regla "${regla.nombre}" necesita un piloto`,
+          );
+        }
+        break;
+      case 'pole':
+      case 'vuelta_rapida':
+        break;
+      case 'booleano':
+        if (!regla.condicion) {
+          throw new BadRequestException(
+            `La regla "${regla.nombre}" necesita una condición`,
+          );
+        }
+        if (regla.condicion !== 'pole_gana' && !regla.objetivoId) {
+          throw new BadRequestException(
+            `La regla "${regla.nombre}" necesita un piloto o equipo objetivo`,
+          );
+        }
+        break;
+      default:
+        throw new BadRequestException(
+          `El tipo de la regla "${regla.nombre}" no es válido`,
+        );
     }
   }
 

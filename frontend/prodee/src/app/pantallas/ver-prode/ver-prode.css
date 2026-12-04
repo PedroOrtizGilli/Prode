@@ -383,6 +383,49 @@
   font-weight: 700;
 }
 
+.parcial {
+  color: #b26a00;
+  font-weight: 700;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+/* ===== Reglas del formulario ===== */
+.reglas-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.regla-form {
+  border: 1.5px solid #e5e5ec;
+  border-left: 4px solid #e10600;
+  border-radius: 6px;
+  background: #fbfbfd;
+  padding: 0.85rem;
+}
+
+.regla-form-cabecera {
+  gap: 0.75rem;
+}
+
+.booleano-campo {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.booleano-campo input {
+  width: 18px;
+  height: 18px;
+  margin-top: 0.1rem;
+  accent-color: #e10600;
+  cursor: pointer;
+}
+
 .extras-resultado {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));

@@ -27,10 +27,9 @@ function prode(overrides: Partial<ProdeResumen> = {}): ProdeResumen {
     temporada: 2026,
     codigoInvitacion: 'ABC123',
     reglas: {
-      posiciones: 3,
-      puntosPorPosicion: [10, 6, 4],
-      puntosPole: 3,
-      puntosVueltaRapida: 2,
+      reglas: [
+        { id: 'podio', nombre: 'Podio', tipo: 'top', puntos: 5, posiciones: 3 },
+      ],
     },
     creadoEn: '2026-01-01T00:00:00Z',
     creador: { id: 'u1', username: 'ana', nombre: 'Ana' },

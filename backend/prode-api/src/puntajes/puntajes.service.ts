@@ -4,6 +4,8 @@ import { Repository } from 'typeorm';
 import type {
   DesglosePuntaje,
   ReglasProde,
+  RespuestaRegla,
+  ValorRespuesta,
 } from '../common/types';
 import { Pronostico } from '../entities/pronostico.entity';
 import { Prode } from '../entities/prode.entity';
@@ -22,19 +24,15 @@ export class PuntajesService {
   ) {}
 
   calcular(
-    pilotoIds: string[],
-    polePilotoId: string | null,
-    vueltaRapidaPilotoId: string | null,
+    respuestas:
+      | RespuestaRegla[]
+      | Record<string, ValorRespuesta>
+      | null
+      | undefined,
     resultado: ResultadoCarrera,
     reglas: ReglasProde,
   ): DesglosePuntaje {
-    return calcularPuntaje(
-      pilotoIds,
-      polePilotoId,
-      vueltaRapidaPilotoId,
-      resultado,
-      reglas,
-    );
+    return calcularPuntaje(respuestas, resultado, reglas);
   }
 
   async recalcularCarrera(carreraId: string): Promise<number> {
@@ -50,9 +48,7 @@ export class PuntajesService {
 
     for (const pronostico of pronosticos) {
       const desglose = this.calcular(
-        pronostico.pilotoIds,
-        pronostico.polePilotoId,
-        pronostico.vueltaRapidaPilotoId,
+        pronostico.respuestas,
         resultado,
         pronostico.prode.reglas,
       );
@@ -79,9 +75,7 @@ export class PuntajesService {
       if (!resultado) continue;
 
       const desglose = this.calcular(
-        pronostico.pilotoIds,
-        pronostico.polePilotoId,
-        pronostico.vueltaRapidaPilotoId,
+        pronostico.respuestas,
         resultado,
         prode.reglas,
       );

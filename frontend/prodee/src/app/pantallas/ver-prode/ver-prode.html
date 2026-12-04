@@ -162,71 +162,51 @@
                   </div>
 
                   @if (carrera.resultado) {
-                    <h3 class="sub-titulo">Resultado vs. tu pronóstico</h3>
+                    @if (carrera.miPronostico) {
+                      <h3 class="sub-titulo">Resultado vs. tu pronóstico</h3>
 
-                    <div class="tabla-scroll">
-                      <table class="tabla">
-                        <thead>
-                          <tr>
-                            <th>Pos</th>
-                            <th>Resultado real</th>
-                            <th>Tu pronóstico</th>
-                            <th></th>
-                          </tr>
-                        </thead>
-                        <tbody>
-                          @for (fila of comparativa(); track fila.posicion) {
+                      <div class="tabla-scroll">
+                        <table class="tabla">
+                          <thead>
                             <tr>
-                              <td><strong>{{ fila.posicion }}º</strong></td>
-                              <td>
-                                <span
-                                  class="color-dot"
-                                  [style.background]="colorPiloto(fila.realId)"
-                                ></span>
-                                {{ nombrePiloto(fila.realId) }}
-                              </td>
-                              <td>
-                                <span
-                                  class="color-dot"
-                                  [style.background]="colorPiloto(fila.mioId)"
-                                ></span>
-                                {{ nombrePiloto(fila.mioId) }}
-                              </td>
-                              <td class="derecha">
-                                @if (fila.acerto) {
-                                  <span class="acierto">✓ acertado</span>
-                                } @else {
-                                  <span class="fallo">✕</span>
-                                }
-                              </td>
+                              <th>Regla</th>
+                              <th>Tu respuesta</th>
+                              <th>Resultado real</th>
+                              <th class="derecha">Pts</th>
                             </tr>
-                          }
-                        </tbody>
-                      </table>
-                    </div>
-
-                    <div class="extras-resultado">
-                      <div>
-                        <span class="extra-label">Pole</span>
-                        <span>
-                          Real: <strong>{{ nombrePiloto(carrera.resultado.polePilotoId) }}</strong>
-                        </span>
-                        <span>
-                          Tuya: <strong>{{ nombrePiloto(carrera.miPronostico?.polePilotoId) }}</strong>
-                        </span>
+                          </thead>
+                          <tbody>
+                            @for (regla of reglas(); track regla.id) {
+                              @if (detalleDe(regla.id); as detalle) {
+                                <tr>
+                                  <td><strong>{{ regla.nombre }}</strong></td>
+                                  <td>
+                                    {{ formatearValor(regla, detalle.valorPronosticado) }}
+                                  </td>
+                                  <td>
+                                    {{ formatearValor(regla, detalle.valorReal) }}
+                                  </td>
+                                  <td class="derecha">
+                                    <strong>{{ detalle.puntos }}</strong>
+                                    @if (detalle.acerto) {
+                                      <span class="acierto">✓</span>
+                                    } @else if (detalle.aciertos > 0) {
+                                      <span class="parcial">parcial</span>
+                                    } @else {
+                                      <span class="fallo">✕</span>
+                                    }
+                                  </td>
+                                </tr>
+                              }
+                            }
+                          </tbody>
+                        </table>
                       </div>
-                      <div>
-                        <span class="extra-label">Vuelta rápida</span>
-                        <span>
-                          Real:
-                          <strong>{{ nombrePiloto(carrera.resultado.vueltaRapidaPilotoId) }}</strong>
-                        </span>
-                        <span>
-                          Tuya:
-                          <strong>{{ nombrePiloto(carrera.miPronostico?.vueltaRapidaPilotoId) }}</strong>
-                        </span>
-                      </div>
-                    </div>
+                    } @else {
+                      <p class="suave">
+                        No cargaste un pronóstico para esta carrera.
+                      </p>
+                    }
                   } @else {
                     <p class="suave">
                       Los resultados de esta carrera todavía no están disponibles.
@@ -249,11 +229,9 @@
                         <thead>
                           <tr>
                             <th>Jugador</th>
-                            @for (puntos of prode.reglas.puntosPorPosicion; track $index) {
-                              <th>{{ $index + 1 }}º</th>
+                            @for (regla of reglas(); track regla.id) {
+                              <th>{{ regla.nombre }}</th>
                             }
-                            <th>Pole</th>
-                            <th>VR</th>
                             <th>Pts</th>
                           </tr>
                         </thead>
@@ -266,11 +244,11 @@
                                   @{{ pronostico.usuario?.username }}
                                 </span>
                               </td>
-                              @for (pilotoId of pronostico.pilotoIds; track $index) {
-                                <td>{{ siglasPiloto(pilotoId) }}</td>
+                              @for (regla of reglas(); track regla.id) {
+                                <td>
+                                  {{ formatearValor(regla, valorDePronostico(pronostico, regla.id)) }}
+                                </td>
                               }
-                              <td>{{ siglasPiloto(pronostico.polePilotoId) }}</td>
-                              <td>{{ siglasPiloto(pronostico.vueltaRapidaPilotoId) }}</td>
                               <td><span class="badge-puntos">{{ pronostico.puntos }}</span></td>
                             </tr>
                           }
@@ -282,62 +260,99 @@
                   <form (submit)="$event.preventDefault(); guardar()">
                     <h3 class="sub-titulo">Tu pronóstico</h3>
 
-                    <div class="posiciones-grid">
-                      @for (pilotoId of seleccion(); track $index; let i = $index) {
-                        <div class="posicion-campo">
-                          <span class="posicion-num">{{ i + 1 }}º</span>
-                          <select
-                            [value]="pilotoId ?? ''"
-                            (change)="setPiloto(i, $any($event.target).value)"
-                          >
-                            <option value="">Elegir piloto…</option>
-                            @for (piloto of opciones(i); track piloto.id) {
-                              <option
-                                [value]="piloto.id"
-                                [selected]="piloto.id === pilotoId"
+                    <div class="reglas-form">
+                      @for (regla of reglas(); track regla.id) {
+                        <div class="regla-form">
+                          <div class="fila entre regla-form-cabecera">
+                            <strong>{{ regla.nombre }}</strong>
+                            <span class="badge-puntos">{{ regla.puntos }} pts</span>
+                          </div>
+
+                          @if (regla.tipo === 'top') {
+                            <div class="posiciones-grid mt-2">
+                              @for (posicion of rangoPosiciones(regla); track posicion) {
+                                <div class="posicion-campo">
+                                  <span class="posicion-num">{{ posicion }}º</span>
+                                  <select
+                                    [value]="valorTop(regla.id, posicion - 1)"
+                                    (change)="setTop(regla.id, posicion - 1, $any($event.target).value)"
+                                  >
+                                    <option value="">Elegir piloto…</option>
+                                    @for (piloto of opcionesTop(regla.id, posicion - 1); track piloto.id) {
+                                      <option
+                                        [value]="piloto.id"
+                                        [selected]="piloto.id === valorTop(regla.id, posicion - 1)"
+                                      >
+                                        {{ piloto.nombreCompleto }} · {{ piloto.equipo?.nombre ?? 'Sin equipo' }}
+                                      </option>
+                                    }
+                                  </select>
+                                </div>
+                              }
+                            </div>
+                          }
+
+                          @if (regla.tipo === 'posicion') {
+                            <div class="campo mt-2">
+                              <label>
+                                ¿En qué posición termina {{ nombrePiloto(regla.pilotoId) }}?
+                              </label>
+                              <select
+                                [value]="valor(regla.id) ?? ''"
+                                (change)="setPosicion(regla.id, $any($event.target).value)"
                               >
-                                {{ piloto.nombreCompleto }} · {{ piloto.equipo?.nombre ?? 'Sin equipo' }}
-                              </option>
-                            }
-                          </select>
+                                <option value="">Elegir posición…</option>
+                                @for (posicion of posicionesFinales; track posicion) {
+                                  <option
+                                    [value]="posicion"
+                                    [selected]="posicion === valor(regla.id)"
+                                  >
+                                    {{ posicion }}º
+                                  </option>
+                                }
+                              </select>
+                            </div>
+                          }
+
+                          @if (regla.tipo === 'pole' || regla.tipo === 'vuelta_rapida') {
+                            <div class="campo mt-2">
+                              <label>
+                                {{ regla.tipo === 'pole' ? 'Piloto de la pole' : 'Piloto de la vuelta rápida' }}
+                              </label>
+                              <select
+                                [value]="valor(regla.id) ?? ''"
+                                (change)="setPilotoRespuesta(regla.id, $any($event.target).value)"
+                              >
+                                <option value="">Sin elegir</option>
+                                @for (piloto of pilotos(); track piloto.id) {
+                                  <option
+                                    [value]="piloto.id"
+                                    [selected]="piloto.id === valor(regla.id)"
+                                  >
+                                    {{ piloto.nombreCompleto }}
+                                  </option>
+                                }
+                              </select>
+                            </div>
+                          }
+
+                          @if (regla.tipo === 'booleano') {
+                            <label class="booleano-campo mt-2">
+                              <input
+                                type="checkbox"
+                                [checked]="valor(regla.id) === true"
+                                (change)="setBooleano(regla.id, $any($event.target).checked)"
+                              />
+                              <span>
+                                {{ definicion(regla)?.etiqueta ?? regla.nombre }}
+                                @if (nombreObjetivo(regla)) {
+                                  <strong>· {{ nombreObjetivo(regla) }}</strong>
+                                }
+                              </span>
+                            </label>
+                          }
                         </div>
                       }
-                    </div>
-
-                    <div class="form-grid mt-2">
-                      <div class="campo">
-                        <label for="pole">Pole position</label>
-                        <select
-                          id="pole"
-                          [value]="pole() ?? ''"
-                          (change)="setPole($any($event.target).value)"
-                        >
-                          <option value="">Sin elegir</option>
-                          @for (piloto of pilotos(); track piloto.id) {
-                            <option
-                              [value]="piloto.id"
-                              [selected]="piloto.id === pole()"
-                            >{{ piloto.nombreCompleto }}</option>
-                          }
-                        </select>
-                      </div>
-
-                      <div class="campo">
-                        <label for="vuelta">Vuelta rápida</label>
-                        <select
-                          id="vuelta"
-                          [value]="vuelta() ?? ''"
-                          (change)="setVuelta($any($event.target).value)"
-                        >
-                          <option value="">Sin elegir</option>
-                          @for (piloto of pilotos(); track piloto.id) {
-                            <option
-                              [value]="piloto.id"
-                              [selected]="piloto.id === vuelta()"
-                            >{{ piloto.nombreCompleto }}</option>
-                          }
-                        </select>
-                      </div>
                     </div>
 
                     <div class="fila entre mt-2">
@@ -430,48 +445,40 @@
       }
 
       @case ('reglas') {
-        <div class="reglas-layout">
-          <div class="card">
-            <h2 class="panel-titulo mt-0">Puntaje por posición</h2>
-            <table class="tabla">
-              <thead>
-                <tr>
-                  <th>Posición</th>
-                  <th>Puntos</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (puntos of prode.reglas.puntosPorPosicion; track $index) {
+        <div class="card">
+          <h2 class="panel-titulo mt-0">Reglas de puntaje</h2>
+
+          @if (!reglas().length) {
+            <p class="suave">Este prode no tiene reglas configuradas.</p>
+          } @else {
+            <div class="tabla-scroll">
+              <table class="tabla">
+                <thead>
                   <tr>
-                    <td><strong>{{ $index + 1 }}º puesto</strong></td>
-                    <td><span class="badge-puntos">{{ puntos }}</span></td>
+                    <th>Regla</th>
+                    <th>Tipo</th>
+                    <th>Detalle</th>
+                    <th>Puntos</th>
                   </tr>
-                }
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  @for (regla of reglas(); track regla.id) {
+                    <tr>
+                      <td><strong>{{ regla.nombre }}</strong></td>
+                      <td>{{ etiquetasTipo[regla.tipo] }}</td>
+                      <td>{{ descripcionRegla(regla) }}</td>
+                      <td><span class="badge-puntos">{{ regla.puntos }}</span></td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
 
-          <div class="card">
-            <h2 class="panel-titulo mt-0">Extras</h2>
-            <div class="regla-extra">
-              <span>Pole position</span>
-              <strong>{{ prode.reglas.puntosPole }} pts</strong>
-            </div>
-            <div class="regla-extra">
-              <span>Vuelta rápida</span>
-              <strong>{{ prode.reglas.puntosVueltaRapida }} pts</strong>
-            </div>
-            <div class="regla-extra">
-              <span>Posiciones pronosticadas</span>
-              <strong>Top {{ prode.reglas.posiciones }}</strong>
-            </div>
-
-            <p class="suave pequeno mt-2">
-              Las reglas se definieron al crear el prode y no se pueden modificar.
-              Los pronósticos se cierran al inicio de la clasificación de cada
-              carrera.
-            </p>
-          </div>
+          <p class="suave pequeno mt-2">
+            Las reglas se definieron al crear el prode y no se pueden modificar.
+            Las respuestas se corrigen automáticamente con los resultados de la F1.
+          </p>
         </div>
       }
     }

@@ -64,7 +64,10 @@ interface JolpicaDrivers {
 
 interface JolpicaResult {
   position: string;
+  positionText?: string;
+  status?: string;
   Driver: JolpicaDriver;
+  Constructor?: JolpicaConstructor;
   FastestLap?: { rank: string };
 }
 
@@ -300,6 +303,11 @@ export class F1Service {
           race.Results.find(
             (resultado) => resultado.FastestLap?.rank === '1',
           )?.Driver.driverId ?? null;
+        const equipoGanadorId =
+          race.Results[0]?.Constructor?.constructorId ?? null;
+        const abandonos = race.Results.filter((resultado) =>
+          this.esAbandono(resultado),
+        ).map((resultado) => resultado.Driver.driverId);
 
         const pole = await this.obtenerPole(temporada, carrera.ronda);
 
@@ -308,6 +316,8 @@ export class F1Service {
             carreraId: carrera.id,
             polePilotoId: pole,
             vueltaRapidaPilotoId: vueltaRapida,
+            equipoGanadorId,
+            abandonos,
             clasificacion,
           },
           ['carreraId'],
@@ -364,11 +374,20 @@ export class F1Service {
     }
   }
 
+  private esAbandono(resultado: JolpicaResult): boolean {
+    if (resultado.positionText === 'R' || resultado.positionText === 'D') {
+      return true;
+    }
+
+    if (!resultado.status) return false;
+
+    return !/^(Finished|\+\d+ Laps?)$/i.test(resultado.status);
+  }
+
   private mapearPiloto(
     driver: JolpicaDriver,
     equipoId: string | null,
-  ): Partial<Piloto> {
-    return {
+  ): Partial<Piloto> {    return {
       id: driver.driverId,
       numero: driver.permanentNumber ? Number(driver.permanentNumber) : null,
       codigo: driver.code ?? null,

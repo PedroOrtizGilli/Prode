@@ -38,6 +38,19 @@ export class ResultadoCarrera {
   })
   vueltaRapidaPilotoId: string | null;
 
+  /** ID del equipo del piloto ganador (para reglas de tipo "equipo gana"). */
+  @Column({
+    type: 'varchar',
+    name: 'equipo_ganador_id',
+    length: 40,
+    nullable: true,
+  })
+  equipoGanadorId: string | null;
+
+  /** IDs de pilotos que no terminaron la carrera. */
+  @Column({ type: 'jsonb', default: () => "'[]'::jsonb" })
+  abandonos: string[];
+
   /** IDs de pilotos ordenados por posición final (índice 0 = 1º). */
   @Column({ type: 'jsonb' })
   clasificacion: string[];

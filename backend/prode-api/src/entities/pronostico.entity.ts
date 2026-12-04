@@ -8,7 +8,7 @@ import {
   Unique,
   UpdateDateColumn,
 } from 'typeorm';
-import type { DesglosePuntaje } from '../common/types';
+import type { DesglosePuntaje, RespuestaRegla } from '../common/types';
 import { Carrera } from './carrera.entity';
 import { Prode } from './prode.entity';
 import { Usuario } from './usuario.entity';
@@ -42,25 +42,9 @@ export class Pronostico {
   @JoinColumn({ name: 'carrera_id' })
   carrera: Carrera;
 
-  /** IDs de pilotos ordenados por posición pronosticada (índice 0 = 1º). */
-  @Column({ name: 'piloto_ids', type: 'jsonb' })
-  pilotoIds: string[];
-
-  @Column({
-    type: 'varchar',
-    name: 'pole_piloto_id',
-    length: 40,
-    nullable: true,
-  })
-  polePilotoId: string | null;
-
-  @Column({
-    type: 'varchar',
-    name: 'vuelta_rapida_piloto_id',
-    length: 40,
-    nullable: true,
-  })
-  vueltaRapidaPilotoId: string | null;
+  /** Una respuesta por cada regla de puntaje del prode. */
+  @Column({ type: 'jsonb', default: () => "'[]'::jsonb" })
+  respuestas: RespuestaRegla[];
 
   @Column({ type: 'int', default: 0 })
   puntos: number;
