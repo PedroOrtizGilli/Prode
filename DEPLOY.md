@@ -148,10 +148,12 @@ El script [`scripts/limpiar-datos-prueba.sql`](scripts/limpiar-datos-prueba.sql)
 
 **Orden recomendado:**
 
-1. Desplegá el backend con las variables `ADMIN_*` nuevas.
-2. Ejecutá el script en **Supabase → SQL Editor**.
+1. Ejecutá el script en **Supabase → SQL Editor** (así no queda el admin viejo y el primer arranque de producción crea el admin nuevo).
+2. Desplegá el backend con las variables `ADMIN_*` nuevas.
 3. Abrí la app: en el primer request, la API crea el admin con la contraseña nueva.
 
+> Si ya abriste la API desplegada antes de limpiar, después de ejecutar el SQL hacé un **Redeploy** del backend para forzar una instancia nueva y que vuelva a crear el admin.
+>
 > Si después vas a seguir usando el backend en local contra la misma base, actualizá también `ADMIN_PASSWORD` en `backend/prode-api/.env` para que no vuelva a crear el admin con la contraseña vieja.
 
 Si preferís conservar el admin actual, comentá el `DELETE FROM usuarios ...` y cambiá la contraseña desde **Perfil** en la app.
