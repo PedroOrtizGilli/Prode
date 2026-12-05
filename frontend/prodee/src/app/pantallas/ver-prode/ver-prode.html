@@ -1,4 +1,4 @@
-@if (cargando()) {
+﻿@if (cargando()) {
   <p class="cargando">Cargando prode…</p>
 } @else if (error()) {
   <section class="contenedor">
@@ -156,10 +156,9 @@
                 </header>
 
                 @if (cerrada(carrera)) {
-                  <div class="aviso-cerrada">
-                    🔒 El pronóstico está cerrado desde el inicio de la
-                    clasificación.
-                  </div>
+                                  <div class="aviso-cerrada">
+                  Los pronosticos se cerraron 10 minutos antes del inicio de la carrera.
+                </div>
 
                   @if (carrera.resultado) {
                     @if (carrera.miPronostico) {

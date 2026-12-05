@@ -140,8 +140,8 @@ export class VerProde implements OnInit {
   }
 
   protected cerrada(carrera: CarreraProde): boolean {
-    const limite = carrera.fechaClasificacion ?? carrera.fechaCarrera;
-    return new Date(limite).getTime() <= Date.now();
+    const limite = new Date(carrera.fechaCarrera).getTime() - 10 * 60 * 1000;
+    return limite <= Date.now();
   }
 
   protected seleccionarCarrera(

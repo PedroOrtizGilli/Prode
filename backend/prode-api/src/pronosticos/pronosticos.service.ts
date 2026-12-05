@@ -1,4 +1,4 @@
-import {
+﻿import {
   BadRequestException,
   Injectable,
   NotFoundException,
@@ -56,9 +56,9 @@ export class PronosticosService {
       );
     }
 
-    if (this.estaCerrada(carrera)) {
+        if (this.estaCerrada(carrera)) {
       throw new BadRequestException(
-        'La carrera ya comenzó: no se pueden modificar los pronósticos',
+        'Los pronosticos se cierran 10 minutos antes del inicio de la carrera',
       );
     }
 
@@ -156,10 +156,10 @@ export class PronosticosService {
     });
   }
 
-  /** El pronóstico se cierra al inicio de la clasificación (o de la carrera si no hay clasificación). */
+    /** El pronostico se cierra 10 minutos antes del inicio de la carrera. */
   estaCerrada(carrera: Carrera): boolean {
-    const limite = carrera.fechaClasificacion ?? carrera.fechaCarrera;
-    return new Date(limite).getTime() <= Date.now();
+    const limite = new Date(carrera.fechaCarrera).getTime() - 10 * 60 * 1000;
+    return limite <= Date.now();
   }
 
   private validarRespuestas(
