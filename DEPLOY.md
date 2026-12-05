@@ -95,6 +95,14 @@ postgresql://postgres.ekypjdiklsiufpigcvlu:<TU_PASSWORD>@aws-1-us-east-1.pooler.
 
 ## 4. Primer arranque
 
+> Antes del primer deploy, verificá que la base tenga las columnas nuevas del modelo dinámico: `pronosticos.respuestas`, `resultados_carrera.abandonos` y `resultados_carrera.equipo_ganador_id`. En desarrollo se crean solas con `DB_SYNC=true`; en producción (`DB_SYNC=false`) tienen que existir de antemano. Podés aplicarlas corriendo una vez el backend en local contra la misma base con `DB_SYNC=true`, o con este SQL:
+>
+> ```sql
+> alter table pronosticos add column if not exists respuestas jsonb not null default '[]'::jsonb;
+> alter table resultados_carrera add column if not exists equipo_ganador_id varchar(40);
+> alter table resultados_carrera add column if not exists abandonos jsonb not null default '[]'::jsonb;
+> ```
+
 1. Abrí `https://<tu-frontend>.vercel.app`.
 2. Registrate como usuario normal y probá crear un prode.
 3. Para cargar los datos de F1, iniciá sesión con el admin (`ADMIN_EMAIL` / `ADMIN_PASSWORD`) y andá a **Admin → Admin** (`/admin/estadisticas`).
@@ -108,6 +116,19 @@ curl -X POST https://prode-api-xxxx.vercel.app/api/f1/sync \
   -H "Content-Type: application/json" \
   -d '{"que":"todo","temporada":2026}'
 ```
+
+> La sincronización de resultados ahora hace throttling y reintentos automáticos cuando Jolpica responde `429`, así que una temporada completa no se corta por límite de pedidos.
+
+### Smoke test local (recomendado antes de desplegar)
+
+Con el backend corriendo en `http://localhost:3000/api`:
+
+```bash
+cd backend/prode-api
+npm run test:smoke
+```
+
+El script recorre login, sincronización de F1, creación de un prode con todos los tipos de regla, pronóstico de una carrera abierta, cálculo automático de puntajes sobre una carrera finalizada, ranking y limpieza de los datos de prueba. Debe terminar con `22/22 verificaciones OK`.
 
 ---
 
@@ -153,10 +174,12 @@ Al cambiar `JWT_SECRET`, todos los tokens emitidos antes dejan de ser válidos. 
 - [ ] `GET https://<api>.vercel.app/api` responde 200.
 - [ ] Registro de usuario nuevo funciona.
 - [ ] Login funciona y el token persiste al recargar.
-- [ ] Crear prode y unirse con el código funciona.
-- [ ] Guardar un pronóstico funciona.
-- [ ] Admin puede sincronizar el calendario.
-- [ ] El ranking se ve correctamente.
+- [ ] Crear prode con reglas dinámicas (top, posición, pole, vuelta rápida, sí/no) funciona.
+- [ ] Unirse con el código funciona.
+- [ ] Guardar un pronóstico de la próxima carrera funciona.
+- [ ] Admin sincroniza F1 y los resultados muestran equipo ganador y abandonos.
+- [ ] **Recalcular** asigna puntajes y el desglose por regla coincide.
+- [ ] El ranking ordena por puntos y muestra a todos los miembros.
 - [ ] La app carga desde el celular.
 
 ---

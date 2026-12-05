@@ -12,6 +12,7 @@ import { Equipo } from '../entities/equipo.entity';
 import { Piloto } from '../entities/piloto.entity';
 import { ResultadoCarrera } from '../entities/resultado-carrera.entity';
 import { PuntajesService } from '../puntajes/puntajes.service';
+import { esAbandono } from './abandonos';
 import { JolpicaClient } from './jolpica.client';
 
 interface JolpicaRace {
@@ -306,7 +307,7 @@ export class F1Service {
         const equipoGanadorId =
           race.Results[0]?.Constructor?.constructorId ?? null;
         const abandonos = race.Results.filter((resultado) =>
-          this.esAbandono(resultado),
+          esAbandono(resultado),
         ).map((resultado) => resultado.Driver.driverId);
 
         const pole = await this.obtenerPole(temporada, carrera.ronda);
@@ -372,16 +373,6 @@ export class F1Service {
     } catch {
       return null;
     }
-  }
-
-  private esAbandono(resultado: JolpicaResult): boolean {
-    if (resultado.positionText === 'R' || resultado.positionText === 'D') {
-      return true;
-    }
-
-    if (!resultado.status) return false;
-
-    return !/^(Finished|\+\d+ Laps?)$/i.test(resultado.status);
   }
 
   private mapearPiloto(
