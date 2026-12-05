@@ -10,7 +10,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import {
   CarreraProde,
-  ETIQUETAS_TIPO_REGLA,
+  ETIQUETAS_TIPO_CONTROL,
   MiembroProde,
   ProdeDetalle,
   Prodes,
@@ -19,7 +19,7 @@ import {
   ReglaPuntaje,
   RespuestaRegla,
   ValorRespuesta,
-  definicionCondicion,
+  definicionFuente,
 } from '../../Servicios/prodes';
 import { Equipo, F1, Piloto } from '../../Servicios/f1';
 import { Auth } from '../../Servicios/auth';
@@ -48,7 +48,7 @@ export class VerProde implements OnInit {
   protected readonly miembros = signal<MiembroProde[]>([]);
   protected readonly pronosticosGrupo = signal<Pronostico[]>([]);
 
-  protected readonly etiquetasTipo = ETIQUETAS_TIPO_REGLA;
+  protected readonly etiquetasTipo = ETIQUETAS_TIPO_CONTROL;
   protected readonly posicionesFinales = Array.from(
     { length: 20 },
     (_, indice) => indice + 1,
@@ -178,6 +178,16 @@ export class VerProde implements OnInit {
     return this.respuestas()[reglaId] ?? null;
   }
 
+  protected valorTexto(reglaId: string): string {
+    const valor = this.respuestas()[reglaId];
+    return typeof valor === 'string' ? valor : '';
+  }
+
+  protected valorNumero(reglaId: string): number | null {
+    const valor = this.respuestas()[reglaId];
+    return typeof valor === 'number' ? valor : null;
+  }
+
   protected valorTop(reglaId: string, indice: number): string {
     const valor = this.respuestas()[reglaId];
     return Array.isArray(valor) ? (valor[indice] ?? '') : '';
@@ -197,6 +207,29 @@ export class VerProde implements OnInit {
     );
   }
 
+  protected opcionesMultiple(reglaId: string): Piloto[] {
+    return this.pilotos();
+  }
+
+  protected estaSeleccionadoMultiple(reglaId: string, id: string): boolean {
+    const valor = this.respuestas()[reglaId];
+    return Array.isArray(valor) && valor.includes(id);
+  }
+
+  protected toggleMultiple(reglaId: string, id: string): void {
+    this.respuestas.update((actuales) => {
+      const valor = actuales[reglaId];
+      const lista = Array.isArray(valor) ? [...valor] : [];
+      const indice = lista.indexOf(id);
+      if (indice >= 0) {
+        lista.splice(indice, 1);
+      } else {
+        lista.push(id);
+      }
+      return { ...actuales, [reglaId]: lista };
+    });
+  }
+
   protected setTop(
     reglaId: string,
     indice: number,
@@ -214,11 +247,15 @@ export class VerProde implements OnInit {
     this.setValor(reglaId, valor ? Number(valor) : null);
   }
 
+  protected setTexto(reglaId: string, valor: string): void {
+    this.setValor(reglaId, valor);
+  }
+
   protected setPilotoRespuesta(reglaId: string, valor: string): void {
     this.setValor(reglaId, valor || null);
   }
 
-  protected setBooleano(reglaId: string, valor: boolean): void {
+  protected setSiNo(reglaId: string, valor: boolean): void {
     this.setValor(reglaId, valor);
   }
 
@@ -226,8 +263,12 @@ export class VerProde implements OnInit {
     return Array.from({ length: regla.posiciones ?? 0 }, (_, i) => i + 1);
   }
 
-  protected definicion(regla: ReglaPuntaje) {
-    return definicionCondicion(regla.condicion);
+  protected fuenteDef(regla: ReglaPuntaje) {
+    return definicionFuente(regla.fuente);
+  }
+
+  protected usaEquipos(regla: ReglaPuntaje): boolean {
+    return this.fuenteDef(regla)?.usaEquipos === true;
   }
 
   protected guardar(): void {
@@ -241,7 +282,7 @@ export class VerProde implements OnInit {
     for (const regla of this.reglas()) {
       const valor = this.respuestas()[regla.id];
 
-      if (regla.tipo === 'top') {
+      if (regla.tipo === 'ranking') {
         const pilotos = Array.isArray(valor) ? valor : [];
         const cantidad = regla.posiciones ?? 0;
 
@@ -253,9 +294,7 @@ export class VerProde implements OnInit {
         }
 
         if (new Set(pilotos).size !== pilotos.length) {
-          this.errorForm.set(
-            `No repitas pilotos en "${regla.nombre}".`,
-          );
+          this.errorForm.set(`No repitas pilotos en "${regla.nombre}".`);
           return;
         }
 
@@ -263,30 +302,50 @@ export class VerProde implements OnInit {
         continue;
       }
 
-      if (regla.tipo === 'posicion') {
-        if (typeof valor !== 'number') {
-          this.errorForm.set(`Elegí una posición en "${regla.nombre}".`);
-          return;
-        }
-        respuestas.push({ reglaId: regla.id, valor });
-        continue;
-      }
-
-      if (regla.tipo === 'pole' || regla.tipo === 'vuelta_rapida') {
+      if (regla.tipo === 'seleccion') {
         if (typeof valor !== 'string' || !valor) {
-          this.errorForm.set(`Elegí un piloto en "${regla.nombre}".`);
+          this.errorForm.set(`Elegí una opción en "${regla.nombre}".`);
           return;
         }
         respuestas.push({ reglaId: regla.id, valor });
         continue;
       }
 
-      if (regla.tipo === 'booleano') {
+      if (regla.tipo === 'seleccion_multiple') {
+        const ids = Array.isArray(valor) ? valor.filter(Boolean) : [];
+        if (new Set(ids).size !== ids.length) {
+          this.errorForm.set(`No repitas opciones en "${regla.nombre}".`);
+          return;
+        }
+        respuestas.push({ reglaId: regla.id, valor: ids });
+        continue;
+      }
+
+      if (regla.tipo === 'numero') {
+        if (typeof valor !== 'number' || !Number.isInteger(valor) || valor < 1) {
+          this.errorForm.set(`Ingresá un número válido en "${regla.nombre}".`);
+          return;
+        }
+        respuestas.push({ reglaId: regla.id, valor });
+        continue;
+      }
+
+      if (regla.tipo === 'texto') {
+        if (typeof valor !== 'string' || !valor.trim()) {
+          this.errorForm.set(`Completá "${regla.nombre}".`);
+          return;
+        }
+        respuestas.push({ reglaId: regla.id, valor: valor.trim() });
+        continue;
+      }
+
+      if (regla.tipo === 'si_no') {
         if (typeof valor !== 'boolean') {
           this.errorForm.set(`Respondé "${regla.nombre}".`);
           return;
         }
         respuestas.push({ reglaId: regla.id, valor });
+        continue;
       }
     }
 
@@ -390,6 +449,11 @@ export class VerProde implements OnInit {
     return this.pilotoPorId()[id]?.nombreCompleto ?? id;
   }
 
+  protected nombreEquipo(id: string | null | undefined): string {
+    if (!id) return '—';
+    return this.equipoPorId()[id]?.nombre ?? id;
+  }
+
   protected colorPiloto(id: string | null | undefined): string {
     if (!id) return '#888888';
     return this.pilotoPorId()[id]?.equipo?.color ?? '#888888';
@@ -400,35 +464,15 @@ export class VerProde implements OnInit {
     return this.pilotoPorId()[id]?.codigo ?? '—';
   }
 
-  protected nombreObjetivo(regla: ReglaPuntaje): string {
-    if (!regla.objetivoId) return '';
-    if (regla.condicion === 'equipo_gana') {
-      return this.equipoPorId()[regla.objetivoId]?.nombre ?? regla.objetivoId;
-    }
-    return this.nombrePiloto(regla.objetivoId);
-  }
-
   protected descripcionRegla(regla: ReglaPuntaje): string {
-    switch (regla.tipo) {
-      case 'top':
-        return `Top ${regla.posiciones ?? 0} · ${regla.puntos} pts por posición`;
-      case 'posicion':
-        return `Posición final de ${this.nombrePiloto(regla.pilotoId)}`;
-      case 'pole':
-        return 'Piloto que hace la pole position';
-      case 'vuelta_rapida':
-        return 'Piloto con la vuelta rápida';
-      case 'booleano': {
-        const definicion = definicionCondicion(regla.condicion);
-        const objetivo = this.nombreObjetivo(regla);
-        if (!definicion) return 'Condición';
-        return objetivo
-          ? `${definicion.etiqueta} · ${objetivo}`
-          : definicion.etiqueta;
-      }
-      default:
-        return '';
+    const fuente = this.fuenteDef(regla)?.etiqueta ?? 'Dato F1';
+    if (regla.tipo === 'ranking') {
+      return `${fuente} · Top ${regla.posiciones ?? 0} · ${regla.puntos} pts por posición`;
     }
+    if (regla.fuente === 'posicion_piloto') {
+      return `${fuente}: ${this.nombrePiloto(regla.pilotoId)}`;
+    }
+    return fuente;
   }
 
   protected formatearValor(
@@ -437,21 +481,37 @@ export class VerProde implements OnInit {
   ): string {
     if (valor === null || valor === undefined) return '—';
 
-    switch (regla.tipo) {
-      case 'top':
-        return Array.isArray(valor) && valor.length
-          ? valor.map((id) => this.nombrePiloto(id)).join(', ')
-          : '—';
-      case 'posicion':
-        return `${valor}º`;
-      case 'pole':
-      case 'vuelta_rapida':
-        return this.nombrePiloto(String(valor));
-      case 'booleano':
-        return valor ? 'Sí' : 'No';
-      default:
-        return String(valor);
+    if (regla.tipo === 'ranking') {
+      return Array.isArray(valor) && valor.length
+        ? valor.map((id) => this.nombrePiloto(String(id))).join(', ')
+        : '—';
     }
+
+    if (regla.tipo === 'seleccion_multiple') {
+      return Array.isArray(valor) && valor.length
+        ? valor.map((id) => this.nombrePiloto(String(id))).join(', ')
+        : 'Ninguno';
+    }
+
+    if (regla.tipo === 'seleccion') {
+      const id = String(valor);
+      return this.usaEquipos(regla) ? this.nombreEquipo(id) : this.nombrePiloto(id);
+    }
+
+    if (regla.tipo === 'numero') {
+      return `${valor}`;
+    }
+
+    if (regla.tipo === 'texto') {
+      return String(valor);
+    }
+
+    if (regla.tipo === 'si_no') {
+      if (typeof valor === 'boolean') return valor ? 'Sí' : 'No';
+      return '—';
+    }
+
+    return String(valor);
   }
 
   protected valorDePronostico(
@@ -484,7 +544,7 @@ export class VerProde implements OnInit {
     previo: ValorRespuesta | undefined,
   ): ValorRespuesta {
     switch (regla.tipo) {
-      case 'top': {
+      case 'ranking': {
         const valores = Array.isArray(previo) ? previo : [];
         return Array.from(
           { length: regla.posiciones ?? 0 },
@@ -492,12 +552,16 @@ export class VerProde implements OnInit {
             typeof valores[indice] === 'string' ? valores[indice] : '',
         );
       }
-      case 'posicion':
+      case 'seleccion_multiple':
+        return Array.isArray(previo)
+          ? previo.filter((v): v is string => typeof v === 'string')
+          : [];
+      case 'numero':
         return typeof previo === 'number' ? previo : null;
-      case 'pole':
-      case 'vuelta_rapida':
+      case 'seleccion':
+      case 'texto':
         return typeof previo === 'string' ? previo : null;
-      case 'booleano':
+      case 'si_no':
         return typeof previo === 'boolean' ? previo : false;
       default:
         return null;

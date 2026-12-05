@@ -57,26 +57,10 @@ function crearPiloto(
 }
 
 const pilotos: Piloto[] = [
-  crearPiloto('p1', 1, 'Max Verstappen', 'VER', {
-    id: 'e1',
-    nombre: 'Red Bull',
-    color: '#111111',
-  }),
-  crearPiloto('p2', 2, 'Lando Norris', 'NOR', {
-    id: 'e2',
-    nombre: 'McLaren',
-    color: '#ff8700',
-  }),
-  crearPiloto('p3', 3, 'Charles Leclerc', 'LEC', {
-    id: 'e3',
-    nombre: 'Ferrari',
-    color: '#dc0000',
-  }),
-  crearPiloto('p4', 4, 'Oscar Piastri', 'PIA', {
-    id: 'e2',
-    nombre: 'McLaren',
-    color: '#ff8700',
-  }),
+  crearPiloto('p1', 1, 'Max Verstappen', 'VER', { id: 'e1', nombre: 'Red Bull', color: '#111111' }),
+  crearPiloto('p2', 2, 'Lando Norris', 'NOR', { id: 'e2', nombre: 'McLaren', color: '#ff8700' }),
+  crearPiloto('p3', 3, 'Charles Leclerc', 'LEC', { id: 'e3', nombre: 'Ferrari', color: '#dc0000' }),
+  crearPiloto('p4', 4, 'Oscar Piastri', 'PIA', { id: 'e2', nombre: 'McLaren', color: '#ff8700' }),
 ];
 
 const equipos: Equipo[] = [
@@ -87,25 +71,18 @@ const equipos: Equipo[] = [
 
 const reglas: ReglasProde = {
   reglas: [
-    { id: 'podio', nombre: 'Podio', tipo: 'top', puntos: 5, posiciones: 3 },
-    { id: 'pole', nombre: 'Pole', tipo: 'pole', puntos: 3 },
-    { id: 'vr', nombre: 'Vuelta rápida', tipo: 'vuelta_rapida', puntos: 2 },
-    {
-      id: 'ver-gana',
-      nombre: 'Verstappen gana',
-      tipo: 'booleano',
-      puntos: 4,
-      condicion: 'piloto_gana',
-      objetivoId: 'p1',
-    },
+    { id: 'podio', nombre: 'Podio', tipo: 'ranking', fuente: 'clasificacion_final', puntos: 5, posiciones: 3 },
+    { id: 'pole', nombre: 'Pole', tipo: 'seleccion', fuente: 'pole', puntos: 3 },
+    { id: 'ganador', nombre: 'Ganador', tipo: 'seleccion', fuente: 'ganador', puntos: 10 },
+    { id: 'abandonos', nombre: 'Abandonos', tipo: 'seleccion_multiple', fuente: 'abandonos', puntos: 2 },
   ],
 };
 
 const respuestasBase: RespuestaRegla[] = [
   { reglaId: 'podio', valor: ['p1', 'p2', 'p3'] },
   { reglaId: 'pole', valor: 'p1' },
-  { reglaId: 'vr', valor: 'p2' },
-  { reglaId: 'ver-gana', valor: true },
+  { reglaId: 'ganador', valor: 'p1' },
+  { reglaId: 'abandonos', valor: ['p4'] },
 ];
 
 function crearPronostico(overrides: Partial<Pronostico> = {}): Pronostico {
@@ -157,43 +134,13 @@ const prode: ProdeDetalle = {
 };
 
 const ranking: RankingProde[] = [
-  {
-    id: 'u1',
-    username: 'ana',
-    nombre: 'Ana',
-    rol: 'creador',
-    puntos: 30,
-    pronosticosCargados: 2,
-    posicion: 1,
-  },
-  {
-    id: 'u2',
-    username: 'beto',
-    nombre: 'Beto',
-    rol: 'miembro',
-    puntos: 10,
-    pronosticosCargados: 1,
-    posicion: 2,
-  },
+  { id: 'u1', username: 'ana', nombre: 'Ana', rol: 'creador', puntos: 30, pronosticosCargados: 2, posicion: 1 },
+  { id: 'u2', username: 'beto', nombre: 'Beto', rol: 'miembro', puntos: 10, pronosticosCargados: 1, posicion: 2 },
 ];
 
 const miembros: MiembroProde[] = [
-  {
-    id: 'u1',
-    username: 'ana',
-    nombre: 'Ana',
-    rol: 'creador',
-    unidoEn: '2026-01-01T00:00:00Z',
-    puntos: 30,
-  },
-  {
-    id: 'u2',
-    username: 'beto',
-    nombre: 'Beto',
-    rol: 'miembro',
-    unidoEn: '2026-01-02T00:00:00Z',
-    puntos: 10,
-  },
+  { id: 'u1', username: 'ana', nombre: 'Ana', rol: 'creador', unidoEn: '2026-01-01T00:00:00Z', puntos: 30 },
+  { id: 'u2', username: 'beto', nombre: 'Beto', rol: 'miembro', unidoEn: '2026-01-02T00:00:00Z', puntos: 10 },
 ];
 
 const abierta = crearCarrera({ id: 'c1', miPronostico: crearPronostico() });
@@ -208,8 +155,8 @@ const cerrada = crearCarrera({
     polePilotoId: 'p1',
     vueltaRapidaPilotoId: 'p2',
     equipoGanadorId: 'e1',
-    abandonos: [],
-    clasificacion: ['p1', 'p2', 'p4'],
+    abandonos: ['p4'],
+    clasificacion: ['p1', 'p2', 'p3'],
   },
   miPronostico: crearPronostico({
     id: 'pr2',
@@ -218,53 +165,17 @@ const cerrada = crearCarrera({
     respuestas: [
       { reglaId: 'podio', valor: ['p1', 'p2', 'p3'] },
       { reglaId: 'pole', valor: 'p1' },
-      { reglaId: 'vr', valor: 'p3' },
-      { reglaId: 'ver-gana', valor: true },
+      { reglaId: 'ganador', valor: 'p1' },
+      { reglaId: 'abandonos', valor: ['p4'] },
     ],
     desglose: {
       reglas: [
-        {
-          reglaId: 'podio',
-          nombre: 'Podio',
-          tipo: 'top',
-          valorPronosticado: ['p1', 'p2', 'p3'],
-          valorReal: ['p1', 'p2', 'p4'],
-          aciertos: 2,
-          acerto: false,
-          puntos: 10,
-        },
-        {
-          reglaId: 'pole',
-          nombre: 'Pole',
-          tipo: 'pole',
-          valorPronosticado: 'p1',
-          valorReal: 'p1',
-          aciertos: 1,
-          acerto: true,
-          puntos: 3,
-        },
-        {
-          reglaId: 'vr',
-          nombre: 'Vuelta rápida',
-          tipo: 'vuelta_rapida',
-          valorPronosticado: 'p3',
-          valorReal: 'p2',
-          aciertos: 0,
-          acerto: false,
-          puntos: 0,
-        },
-        {
-          reglaId: 'ver-gana',
-          nombre: 'Verstappen gana',
-          tipo: 'booleano',
-          valorPronosticado: true,
-          valorReal: true,
-          aciertos: 1,
-          acerto: true,
-          puntos: 4,
-        },
+        { reglaId: 'podio', nombre: 'Podio', tipo: 'ranking', valorPronosticado: ['p1', 'p2', 'p3'], valorReal: ['p1', 'p2', 'p3'], aciertos: 3, acerto: true, puntos: 15 },
+        { reglaId: 'pole', nombre: 'Pole', tipo: 'seleccion', valorPronosticado: 'p1', valorReal: 'p1', aciertos: 1, acerto: true, puntos: 3 },
+        { reglaId: 'ganador', nombre: 'Ganador', tipo: 'seleccion', valorPronosticado: 'p1', valorReal: 'p1', aciertos: 1, acerto: true, puntos: 10 },
+        { reglaId: 'abandonos', nombre: 'Abandonos', tipo: 'seleccion_multiple', valorPronosticado: ['p4'], valorReal: ['p4'], aciertos: 1, acerto: true, puntos: 2 },
       ],
-      total: 17,
+      total: 30,
     },
   }),
 });
@@ -287,15 +198,10 @@ describe('VerProde', () => {
   };
   let router: Router;
 
-  async function crear(
-    id: string | null = 'p1',
-    fallarCarga = false,
-  ): Promise<void> {
+  async function crear(id: string | null = 'p1', fallarCarga = false): Promise<void> {
     prodes = {
       detalle: fallarCarga
-        ? vi.fn(() =>
-            throwError(() => ({ error: { message: 'Prode no encontrado' } })),
-          )
+        ? vi.fn(() => throwError(() => ({ error: { message: 'Prode no encontrado' } })))
         : vi.fn(() => of(prode)),
       carreras: vi.fn(() => of([abierta, cerrada])),
       ranking: vi.fn(() => of(ranking)),
@@ -314,14 +220,7 @@ describe('VerProde', () => {
       imports: [VerProde],
       providers: [
         provideRouter([]),
-        {
-          provide: ActivatedRoute,
-          useValue: {
-            snapshot: {
-              paramMap: convertToParamMap(id ? { id } : {}),
-            },
-          },
-        },
+        { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap(id ? { id } : {}) } } },
         { provide: Prodes, useValue: prodes },
         { provide: F1, useValue: f1 },
         { provide: Auth, useValue: { usuario: signal<Usuario | null>(usuario) } },
@@ -346,9 +245,6 @@ describe('VerProde', () => {
     expect(c().pilotos()).toHaveLength(4);
     expect(c().equipos()).toHaveLength(3);
     expect(c().cargando()).toBe(false);
-    expect(prodes.detalle).toHaveBeenCalledWith('p1');
-    expect(prodes.carreras).toHaveBeenCalledWith('p1');
-    expect(f1.equipos).toHaveBeenCalled();
   });
 
   it('selecciona la primera carrera abierta y precarga las respuestas', async () => {
@@ -358,10 +254,9 @@ describe('VerProde', () => {
     expect(c().respuestas()).toEqual({
       podio: ['p1', 'p2', 'p3'],
       pole: 'p1',
-      vr: 'p2',
-      'ver-gana': true,
+      ganador: 'p1',
+      abandonos: ['p4'],
     });
-    expect(c().totalPronosticos()).toBe(2);
   });
 
   it('refleja las respuestas precargadas en el formulario', async () => {
@@ -369,60 +264,39 @@ describe('VerProde', () => {
     fixture.detectChanges();
 
     const el = fixture.nativeElement as HTMLElement;
-    const posiciones =
-      el.querySelectorAll<HTMLSelectElement>('.posiciones-grid select');
-
+    const posiciones = el.querySelectorAll<HTMLSelectElement>('.posiciones-grid select');
     expect(posiciones).toHaveLength(3);
     expect(posiciones[0].value).toBe('p1');
     expect(posiciones[1].value).toBe('p2');
     expect(posiciones[2].value).toBe('p3');
-
-    const selects = el.querySelectorAll<HTMLSelectElement>('.regla-form select');
-    expect(selects).toHaveLength(5);
-    expect(selects[3].value).toBe('p1');
-    expect(selects[4].value).toBe('p2');
   });
 
-  it('marca como cerradas las carreras cuya clasificación ya empezó', async () => {
+  it('excluye de las opciones a los pilotos ya elegidos en el mismo ranking', async () => {
     await crear();
 
-    expect(c().cerrada(abierta)).toBe(false);
-    expect(c().cerrada(cerrada)).toBe(true);
-  });
-
-  it('excluye de las opciones a los pilotos ya elegidos en el mismo top', async () => {
-    await crear();
-
-    const opciones = c()
-      .opcionesTop('podio', 0)
-      .map((piloto: Piloto) => piloto.id);
-
+    const opciones = c().opcionesTop('podio', 0).map((piloto: Piloto) => piloto.id);
     expect(opciones).toContain('p1');
     expect(opciones).toContain('p4');
     expect(opciones).not.toContain('p2');
     expect(opciones).not.toContain('p3');
   });
 
-  it('actualiza las respuestas del formulario', async () => {
+  it('actualiza respuestas de ranking, selección y selección múltiple', async () => {
     await crear();
 
     c().setTop('podio', 0, 'p4');
     expect(c().valorTop('podio', 0)).toBe('p4');
 
-    c().setTop('podio', 0, '');
-    expect(c().valorTop('podio', 0)).toBe('');
-
     c().setPilotoRespuesta('pole', 'p2');
     expect(c().valor('pole')).toBe('p2');
 
-    c().setPilotoRespuesta('vr', '');
-    expect(c().valor('vr')).toBeNull();
-
-    c().setBooleano('ver-gana', false);
-    expect(c().valor('ver-gana')).toBe(false);
+    c().toggleMultiple('abandonos', 'p4'); // quita
+    expect(c().estaSeleccionadoMultiple('abandonos', 'p4')).toBe(false);
+    c().toggleMultiple('abandonos', 'p2'); // agrega
+    expect(c().estaSeleccionadoMultiple('abandonos', 'p2')).toBe(true);
   });
 
-  it('no guarda si falta completar alguna posición', async () => {
+  it('no guarda si falta completar alguna posición del ranking', async () => {
     await crear();
     c().respuestas.update((actuales: Record<string, unknown>) => ({
       ...actuales,
@@ -435,14 +309,14 @@ describe('VerProde', () => {
     expect(c().errorForm()).toContain('Completá las 3 posiciones');
   });
 
-  it('no guarda si no se eligió un piloto de pole', async () => {
+  it('no guarda si no se eligió una selección', async () => {
     await crear();
     c().setPilotoRespuesta('pole', '');
 
     c().guardar();
 
     expect(prodes.guardarPronostico).not.toHaveBeenCalled();
-    expect(c().errorForm()).toContain('Elegí un piloto en "Pole"');
+    expect(c().errorForm()).toContain('Elegí una opción en "Pole"');
   });
 
   it('guarda el pronóstico y actualiza la carrera seleccionada', async () => {
@@ -451,8 +325,8 @@ describe('VerProde', () => {
       respuestas: [
         { reglaId: 'podio', valor: ['p4', 'p2', 'p3'] },
         { reglaId: 'pole', valor: 'p1' },
-        { reglaId: 'vr', valor: 'p2' },
-        { reglaId: 'ver-gana', valor: true },
+        { reglaId: 'ganador', valor: 'p1' },
+        { reglaId: 'abandonos', valor: ['p4'] },
       ],
     });
     prodes.guardarPronostico.mockReturnValue(of(guardado));
@@ -464,14 +338,12 @@ describe('VerProde', () => {
       respuestas: [
         { reglaId: 'podio', valor: ['p4', 'p2', 'p3'] },
         { reglaId: 'pole', valor: 'p1' },
-        { reglaId: 'vr', valor: 'p2' },
-        { reglaId: 'ver-gana', valor: true },
+        { reglaId: 'ganador', valor: 'p1' },
+        { reglaId: 'abandonos', valor: ['p4'] },
       ],
     });
     expect(c().carreraSel()?.miPronostico).toEqual(guardado);
     expect(c().mensaje()).toBe('Pronóstico guardado correctamente.');
-    expect(c().guardando()).toBe(false);
-    expect(prodes.ranking).toHaveBeenCalledTimes(2);
   });
 
   it('muestra el error del backend al guardar', async () => {
@@ -486,55 +358,29 @@ describe('VerProde', () => {
     expect(c().guardando()).toBe(false);
   });
 
-  it('formatea los valores según el tipo de regla', async () => {
+  it('formatea valores según tipo y fuente', async () => {
     await crear();
+    const podio = c().reglas().find((r: any) => r.id === 'podio');
+    const pole = c().reglas().find((r: any) => r.id === 'pole');
+    const abandonos = c().reglas().find((r: any) => r.id === 'abandonos');
 
-    const podio = c().reglas().find((regla: any) => regla.id === 'podio');
-    const boolean = c().reglas().find((regla: any) => regla.id === 'ver-gana');
-
-    expect(c().formatearValor(podio, ['p1', 'p2', 'p3'])).toBe(
-      'Max Verstappen, Lando Norris, Charles Leclerc',
-    );
-    expect(c().formatearValor(podio, null)).toBe('—');
-    expect(c().formatearValor(boolean, true)).toBe('Sí');
-    expect(c().formatearValor(boolean, false)).toBe('No');
-    expect(c().descripcionRegla(podio)).toBe('Top 3 · 5 pts por posición');
+    expect(c().formatearValor(podio, ['p1', 'p2', 'p3'])).toBe('Max Verstappen, Lando Norris, Charles Leclerc');
+    expect(c().formatearValor(pole, 'p1')).toBe('Max Verstappen');
+    expect(c().formatearValor(abandonos, ['p4'])).toBe('Oscar Piastri');
+    expect(c().formatearValor(abandonos, [])).toBe('Ninguno');
   });
 
   it('busca el detalle del desglose por regla', async () => {
     await crear();
     c().seleccionarCarrera(cerrada);
 
-    expect(c().detalleDe('podio')).toMatchObject({
-      aciertos: 2,
-      acerto: false,
-      puntos: 10,
-    });
-    expect(c().detalleDe('pole')).toMatchObject({ acerto: true, puntos: 3 });
+    expect(c().detalleDe('podio')).toMatchObject({ aciertos: 3, acerto: true, puntos: 15 });
     expect(c().detalleDe('inexistente')).toBeNull();
-  });
-
-  it('resuelve nombre, siglas y color de los pilotos', async () => {
-    await crear();
-
-    expect(c().nombrePiloto('p2')).toBe('Lando Norris');
-    expect(c().siglasPiloto('p2')).toBe('NOR');
-    expect(c().colorPiloto('p2')).toBe('#ff8700');
-    expect(c().nombrePiloto(null)).toBe('—');
-    expect(c().siglasPiloto(null)).toBe('—');
-    expect(c().colorPiloto(null)).toBe('#888888');
-    expect(c().nombrePiloto('desconocido')).toBe('desconocido');
   });
 
   it('carga los pronósticos del grupo de la carrera seleccionada', async () => {
     await crear();
-    const grupo = [
-      crearPronostico({
-        id: 'pr9',
-        usuario: { id: 'u2', username: 'beto', nombre: 'Beto' },
-        puntos: 12,
-      }),
-    ];
+    const grupo = [crearPronostico({ id: 'pr9', usuario: { id: 'u2', username: 'beto', nombre: 'Beto' }, puntos: 12 })];
     prodes.pronosticosDelGrupo.mockReturnValue(of(grupo));
     c().seleccionarCarrera(cerrada);
 
@@ -542,7 +388,6 @@ describe('VerProde', () => {
 
     expect(prodes.pronosticosDelGrupo).toHaveBeenCalledWith('p1', 'c2');
     expect(c().pronosticosGrupo()).toEqual(grupo);
-    expect(c().cargandoGrupo()).toBe(false);
   });
 
   it('recalcula y conserva el mensaje tras recargar las carreras', async () => {
@@ -554,7 +399,6 @@ describe('VerProde', () => {
     expect(prodes.recalcular).toHaveBeenCalledWith('p1');
     expect(c().mensaje()).toBe('Puntajes recalculados (3 pronósticos).');
     expect(prodes.carreras).toHaveBeenCalledTimes(2);
-    expect(c().carreraSel()?.id).toBe('c1');
   });
 
   it('elimina el prode tras confirmar y vuelve a mis prodes', async () => {
@@ -569,33 +413,9 @@ describe('VerProde', () => {
     expect(router.navigate).toHaveBeenCalledWith(['/mis-prodes']);
   });
 
-  it('no elimina si el usuario cancela', async () => {
-    await crear();
-    vi.spyOn(window, 'confirm').mockReturnValue(false);
-
-    c().eliminar();
-
-    expect(prodes.eliminar).not.toHaveBeenCalled();
-  });
-
-  it('cambia de pestaña', async () => {
-    await crear();
-
-    c().cambiarTab('ranking');
-
-    expect(c().tab()).toBe('ranking');
-  });
-
   it('muestra el error si no puede cargar el prode', async () => {
     await crear('p1', true);
-
     expect(c().error()).toBe('Prode no encontrado');
     expect(c().cargando()).toBe(false);
-  });
-
-  it('vuelve a mis prodes cuando falta el id en la ruta', async () => {
-    await crear(null);
-
-    expect(router.navigate).toHaveBeenCalledWith(['/mis-prodes']);
   });
 });

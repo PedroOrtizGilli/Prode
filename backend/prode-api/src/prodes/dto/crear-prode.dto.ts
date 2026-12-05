@@ -14,10 +14,10 @@ import {
   ValidateNested,
 } from 'class-validator';
 import {
-  CONDICIONES_BOOLEANAS,
-  TIPOS_REGLA,
-  type CondicionBooleana,
-  type TipoRegla,
+  FUENTES_DATO_F1,
+  TIPOS_CONTROL,
+  type FuenteDatoF1,
+  type TipoControl,
 } from '../../common/types';
 
 export class ReglaPuntajeDto {
@@ -29,8 +29,11 @@ export class ReglaPuntajeDto {
   @Length(1, 80)
   nombre: string;
 
-  @IsIn(TIPOS_REGLA, { message: 'El tipo de regla no es válido' })
-  tipo: TipoRegla;
+  @IsIn(TIPOS_CONTROL, { message: 'El tipo de control no es válido' })
+  tipo: TipoControl;
+
+  @IsIn(FUENTES_DATO_F1, { message: 'La fuente de dato no es válida' })
+  fuente: FuenteDatoF1;
 
   @IsInt()
   @Min(0)
@@ -47,17 +50,6 @@ export class ReglaPuntajeDto {
   @IsString()
   @Length(1, 40)
   pilotoId?: string;
-
-  @IsOptional()
-  @IsIn(CONDICIONES_BOOLEANAS, {
-    message: 'La condición de la regla no es válida',
-  })
-  condicion?: CondicionBooleana;
-
-  @IsOptional()
-  @IsString()
-  @Length(1, 40)
-  objetivoId?: string;
 }
 
 export class ReglasProdeDto {

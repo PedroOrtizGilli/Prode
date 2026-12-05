@@ -30,14 +30,16 @@ describe('Prodes', () => {
           {
             id: 'podio',
             nombre: 'Podio',
-            tipo: 'top' as const,
+            tipo: 'ranking' as const,
+            fuente: 'clasificacion_final' as const,
             puntos: 5,
             posiciones: 3,
           },
           {
             id: 'pole',
             nombre: 'Pole',
-            tipo: 'pole' as const,
+            tipo: 'seleccion' as const,
+            fuente: 'pole' as const,
             puntos: 3,
           },
         ],

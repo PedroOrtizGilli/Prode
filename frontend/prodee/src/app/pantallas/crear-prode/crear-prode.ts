@@ -2,16 +2,16 @@ import { Component, computed, inject, OnInit, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { forkJoin } from 'rxjs';
 import {
-  DEFINICIONES_CONDICION,
-  ETIQUETAS_TIPO_REGLA,
+  ETIQUETAS_TIPO_CONTROL,
+  TIPOS_CONTROL,
   Prodes,
-  TIPOS_REGLA,
-  definicionCondicion,
-  type CondicionBooleana,
+  definicionFuente,
+  fuentesParaTipo,
+  type FuenteDatoF1,
   type ProdeDetalle,
   type ReglaPuntaje,
   type ReglasProde,
-  type TipoRegla,
+  type TipoControl,
 } from '../../Servicios/prodes';
 import { Equipo, F1, Piloto } from '../../Servicios/f1';
 import { mensajeError } from '../../core/errores';
@@ -45,9 +45,8 @@ export class CrearProde implements OnInit {
   protected readonly pilotos = signal<Piloto[]>([]);
   protected readonly equipos = signal<Equipo[]>([]);
 
-  protected readonly tiposRegla = TIPOS_REGLA;
-  protected readonly etiquetasTipo = ETIQUETAS_TIPO_REGLA;
-  protected readonly definiciones = DEFINICIONES_CONDICION;
+  protected readonly tiposControl = TIPOS_CONTROL;
+  protected readonly etiquetasTipo = ETIQUETAS_TIPO_CONTROL;
   protected readonly posicionesFinales = Array.from(
     { length: 20 },
     (_, indice) => indice + 1,
@@ -62,7 +61,7 @@ export class CrearProde implements OnInit {
     this.reglas().reduce(
       (total, regla) =>
         total +
-        (regla.tipo === 'top'
+        (regla.tipo === 'ranking'
           ? regla.puntos * (regla.posiciones ?? 0)
           : regla.puntos),
       0,
@@ -84,15 +83,23 @@ export class CrearProde implements OnInit {
     });
   }
 
+  protected fuentes(tipo: TipoControl) {
+    return fuentesParaTipo(tipo);
+  }
+
+  protected fuenteDef(regla: ReglaPuntaje) {
+    return definicionFuente(regla.fuente);
+  }
+
   protected agregarRegla(): void {
     this.reglas.update((lista) => [
       ...lista,
       {
         id: nuevoIdRegla(),
-        nombre: ETIQUETAS_TIPO_REGLA.top,
-        tipo: 'top',
+        nombre: 'Ganador de la carrera',
+        tipo: 'seleccion',
+        fuente: 'ganador',
         puntos: 5,
-        posiciones: 3,
       },
     ]);
   }
@@ -105,30 +112,69 @@ export class CrearProde implements OnInit {
     this.actualizar(id, (regla) => ({ ...regla, nombre: valor }));
   }
 
-  protected setTipo(id: string, tipo: TipoRegla): void {
+  protected setTipo(id: string, tipo: TipoControl): void {
     this.reglas.update((lista) =>
       lista.map((regla) => {
         if (regla.id !== id) return regla;
 
-        const nombreSugerido = ETIQUETAS_TIPO_REGLA[tipo];
+        const fuentes = fuentesParaTipo(tipo);
+        const fuenteActualCompatible = fuentes.some(
+          (f) => f.valor === regla.fuente,
+        );
+        const fuente = fuenteActualCompatible ? regla.fuente : fuentes[0]!.valor;
+        const fuenteInfo = definicionFuente(fuente);
+
+        const nombreSugerido = fuenteInfo?.etiqueta ?? 'Nueva regla';
         const conservarNombre =
           regla.nombre.trim() !== '' &&
-          regla.nombre !== ETIQUETAS_TIPO_REGLA[regla.tipo];
+          regla.nombre !== (definicionFuente(regla.fuente)?.etiqueta ?? '');
 
         const nueva: ReglaPuntaje = {
           id: regla.id,
           nombre: conservarNombre ? regla.nombre : nombreSugerido,
           tipo,
+          fuente,
           puntos: regla.puntos,
         };
 
-        if (tipo === 'top') nueva.posiciones = 3;
-        if (tipo === 'posicion') nueva.pilotoId = this.pilotos()[0]?.id;
-        if (tipo === 'booleano') nueva.condicion = 'pole_gana';
+        if (tipo === 'ranking') nueva.posiciones = regla.posiciones ?? 3;
+        if (fuente === 'posicion_piloto') {
+          nueva.pilotoId = regla.pilotoId ?? this.pilotos()[0]?.id;
+        }
 
         return nueva;
       }),
     );
+  }
+
+  protected setFuente(id: string, fuente: FuenteDatoF1): void {
+    this.actualizar(id, (regla) => {
+      const info = definicionFuente(fuente);
+      const nombreSugerido = info?.etiqueta ?? regla.nombre;
+      const conservarNombre =
+        regla.nombre.trim() !== '' &&
+        regla.nombre !== (definicionFuente(regla.fuente)?.etiqueta ?? '');
+
+      const nueva: ReglaPuntaje = {
+        ...regla,
+        fuente,
+        nombre: conservarNombre ? regla.nombre : nombreSugerido,
+      };
+
+      if (fuente === 'posicion_piloto') {
+        nueva.pilotoId = regla.pilotoId ?? this.pilotos()[0]?.id;
+      } else {
+        delete nueva.pilotoId;
+      }
+
+      if (regla.tipo === 'ranking') {
+        nueva.posiciones = regla.posiciones ?? 3;
+      } else {
+        delete nueva.posiciones;
+      }
+
+      return nueva;
+    });
   }
 
   protected setPuntos(id: string, valor: string): void {
@@ -145,28 +191,6 @@ export class CrearProde implements OnInit {
 
   protected setPiloto(id: string, pilotoId: string): void {
     this.actualizar(id, (regla) => ({ ...regla, pilotoId }));
-  }
-
-  protected setCondicion(id: string, condicion: CondicionBooleana): void {
-    this.actualizar(id, (regla) => {
-      const definicion = definicionCondicion(condicion);
-      const objetivo =
-        definicion?.objetivo === 'equipo'
-          ? this.equipos()[0]?.id
-          : definicion?.objetivo === 'piloto'
-            ? this.pilotos()[0]?.id
-            : undefined;
-
-      return { ...regla, condicion, objetivoId: objetivo };
-    });
-  }
-
-  protected setObjetivo(id: string, objetivoId: string): void {
-    this.actualizar(id, (regla) => ({ ...regla, objetivoId }));
-  }
-
-  protected definicion(regla: ReglaPuntaje) {
-    return definicionCondicion(regla.condicion);
   }
 
   protected rangoPosiciones(regla: ReglaPuntaje): number[] {
@@ -248,25 +272,20 @@ export class CrearProde implements OnInit {
         return `Revisá los puntos de "${regla.nombre}".`;
       }
 
+      const fuentes = fuentesParaTipo(regla.tipo);
+      if (!fuentes.some((f) => f.valor === regla.fuente)) {
+        return `La fuente de dato de "${regla.nombre}" no es compatible con el tipo elegido.`;
+      }
+
       if (
-        regla.tipo === 'top' &&
+        regla.tipo === 'ranking' &&
         (!regla.posiciones || regla.posiciones < 1 || regla.posiciones > 20)
       ) {
         return `Indicá cuántas posiciones tiene "${regla.nombre}".`;
       }
 
-      if (regla.tipo === 'posicion' && !regla.pilotoId) {
+      if (regla.fuente === 'posicion_piloto' && !regla.pilotoId) {
         return `Elegí un piloto para "${regla.nombre}".`;
-      }
-
-      if (regla.tipo === 'booleano') {
-        const definicion = definicionCondicion(regla.condicion);
-        if (!definicion) {
-          return `Elegí una condición para "${regla.nombre}".`;
-        }
-        if (definicion.objetivo && !regla.objetivoId) {
-          return `Elegí un ${definicion.objetivo} para "${regla.nombre}".`;
-        }
       }
     }
 
@@ -278,20 +297,12 @@ export class CrearProde implements OnInit {
       id: regla.id,
       nombre: regla.nombre.trim(),
       tipo: regla.tipo,
+      fuente: regla.fuente,
       puntos: regla.puntos,
     };
 
-    if (regla.tipo === 'top') return { ...base, posiciones: regla.posiciones };
-    if (regla.tipo === 'posicion')
-      return { ...base, pilotoId: regla.pilotoId };
-    if (regla.tipo === 'booleano') {
-      return {
-        ...base,
-        condicion: regla.condicion,
-        objetivoId: regla.objetivoId,
-      };
-    }
-
+    if (regla.tipo === 'ranking') base.posiciones = regla.posiciones;
+    if (regla.fuente === 'posicion_piloto') base.pilotoId = regla.pilotoId;
     return base;
   }
 

@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Carrera } from '../entities/carrera.entity';
+import { Equipo } from '../entities/equipo.entity';
 import { Piloto } from '../entities/piloto.entity';
 import { Pronostico } from '../entities/pronostico.entity';
 import { ProdesModule } from '../prodes/prodes.module';
@@ -10,7 +11,7 @@ import { PronosticosService } from './pronosticos.service';
 
 @Module({
   imports: [
-    TypeOrmModule.forFeature([Pronostico, Carrera, Piloto]),
+    TypeOrmModule.forFeature([Pronostico, Carrera, Piloto, Equipo]),
     ProdesModule,
     PuntajesModule,
   ],

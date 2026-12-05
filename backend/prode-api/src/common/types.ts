@@ -4,36 +4,46 @@ export type RolProde = 'creador' | 'miembro';
 
 export type EstadoCarrera = 'programada' | 'en_curso' | 'finalizada';
 
-/** Tipos de regla que el creador puede agregar al prode. */
-export type TipoRegla =
-  | 'top'
-  | 'posicion'
+/** Control del formulario que ve el jugador al cargar su pronóstico. */
+export type TipoControl =
+  | 'seleccion'
+  | 'seleccion_multiple'
+  | 'ranking'
+  | 'numero'
+  | 'texto'
+  | 'si_no';
+
+/** Dato real de F1 usado para corregir automáticamente la regla. */
+export type FuenteDatoF1 =
+  | 'ganador'
   | 'pole'
   | 'vuelta_rapida'
-  | 'booleano';
+  | 'equipo_ganador'
+  | 'posicion_piloto'
+  | 'clasificacion_final'
+  | 'podio'
+  | 'abandonos'
+  | 'manual';
 
-/** Condiciones de sí/no que se pueden resolver automáticamente con Jolpica. */
-export type CondicionBooleana =
-  | 'pole_gana'
-  | 'piloto_gana'
-  | 'piloto_podio'
-  | 'equipo_gana'
-  | 'piloto_abandona';
-
-export const TIPOS_REGLA: TipoRegla[] = [
-  'top',
-  'posicion',
-  'pole',
-  'vuelta_rapida',
-  'booleano',
+export const TIPOS_CONTROL: TipoControl[] = [
+  'seleccion',
+  'seleccion_multiple',
+  'ranking',
+  'numero',
+  'texto',
+  'si_no',
 ];
 
-export const CONDICIONES_BOOLEANAS: CondicionBooleana[] = [
-  'pole_gana',
-  'piloto_gana',
-  'piloto_podio',
-  'equipo_gana',
-  'piloto_abandona',
+export const FUENTES_DATO_F1: FuenteDatoF1[] = [
+  'ganador',
+  'pole',
+  'vuelta_rapida',
+  'equipo_ganador',
+  'posicion_piloto',
+  'clasificacion_final',
+  'podio',
+  'abandonos',
+  'manual',
 ];
 
 export interface ReglaPuntaje {
@@ -41,17 +51,16 @@ export interface ReglaPuntaje {
   id: string;
   /** Nombre libre que ve el jugador. */
   nombre: string;
-  tipo: TipoRegla;
-  /** Puntos por acierto (en "top", por cada posición acertada). */
+  /** Tipo de control del formulario. */
+  tipo: TipoControl;
+  /** Dato de F1 con el que se corrige automáticamente. */
+  fuente: FuenteDatoF1;
+  /** Puntos por acierto (en ranking, por cada posición acertada). */
   puntos: number;
-  /** Solo para tipo "top": cantidad de posiciones a pronosticar. */
+  /** Para ranking/clasificación: cantidad de posiciones. */
   posiciones?: number;
-  /** Solo para tipo "posicion": piloto cuya posición final se pronostica. */
+  /** Para posición de un piloto: piloto a evaluar. */
   pilotoId?: string;
-  /** Solo para tipo "booleano": condición que se evalúa. */
-  condicion?: CondicionBooleana;
-  /** Solo para tipo "booleano": piloto o equipo objetivo de la condición. */
-  objetivoId?: string;
 }
 
 export interface ReglasProde {
@@ -68,12 +77,12 @@ export interface RespuestaRegla {
 export interface DetalleRegla {
   reglaId: string;
   nombre: string;
-  tipo: TipoRegla;
+  tipo: TipoControl;
   valorPronosticado: ValorRespuesta;
   valorReal: ValorRespuesta;
-  /** En "top" indica cuántas posiciones se acertaron; en el resto, 0 o 1. */
+  /** En ranking indica cuántas posiciones se acertaron; en el resto, 0 o 1. */
   aciertos: number;
-  /** En "top" es true solo si se acertaron todas las posiciones. */
+  /** En ranking es true solo si se acertaron todas las posiciones. */
   acerto: boolean;
   puntos: number;
 }

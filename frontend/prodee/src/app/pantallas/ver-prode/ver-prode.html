@@ -268,7 +268,7 @@
                             <span class="badge-puntos">{{ regla.puntos }} pts</span>
                           </div>
 
-                          @if (regla.tipo === 'top') {
+                          @if (regla.tipo === 'ranking') {
                             <div class="posiciones-grid mt-2">
                               @for (posicion of rangoPosiciones(regla); track posicion) {
                                 <div class="posicion-campo">
@@ -292,64 +292,114 @@
                             </div>
                           }
 
-                          @if (regla.tipo === 'posicion') {
+                          @if (regla.tipo === 'seleccion') {
                             <div class="campo mt-2">
-                              <label>
-                                ¿En qué posición termina {{ nombrePiloto(regla.pilotoId) }}?
-                              </label>
-                              <select
-                                [value]="valor(regla.id) ?? ''"
-                                (change)="setPosicion(regla.id, $any($event.target).value)"
-                              >
-                                <option value="">Elegir posición…</option>
-                                @for (posicion of posicionesFinales; track posicion) {
-                                  <option
-                                    [value]="posicion"
-                                    [selected]="posicion === valor(regla.id)"
-                                  >
-                                    {{ posicion }}º
-                                  </option>
-                                }
-                              </select>
-                            </div>
-                          }
-
-                          @if (regla.tipo === 'pole' || regla.tipo === 'vuelta_rapida') {
-                            <div class="campo mt-2">
-                              <label>
-                                {{ regla.tipo === 'pole' ? 'Piloto de la pole' : 'Piloto de la vuelta rápida' }}
-                              </label>
+                              <label>{{ fuenteDef(regla)?.etiqueta ?? 'Elegí una opción' }}</label>
                               <select
                                 [value]="valor(regla.id) ?? ''"
                                 (change)="setPilotoRespuesta(regla.id, $any($event.target).value)"
                               >
                                 <option value="">Sin elegir</option>
-                                @for (piloto of pilotos(); track piloto.id) {
-                                  <option
-                                    [value]="piloto.id"
-                                    [selected]="piloto.id === valor(regla.id)"
-                                  >
-                                    {{ piloto.nombreCompleto }}
-                                  </option>
+                                @if (usaEquipos(regla)) {
+                                  @for (equipo of equipos(); track equipo.id) {
+                                    <option
+                                      [value]="equipo.id"
+                                      [selected]="equipo.id === valor(regla.id)"
+                                    >
+                                      {{ equipo.nombre }}
+                                    </option>
+                                  }
+                                } @else {
+                                  @for (piloto of pilotos(); track piloto.id) {
+                                    <option
+                                      [value]="piloto.id"
+                                      [selected]="piloto.id === valor(regla.id)"
+                                    >
+                                      {{ piloto.nombreCompleto }}
+                                    </option>
+                                  }
                                 }
                               </select>
                             </div>
                           }
 
-                          @if (regla.tipo === 'booleano') {
-                            <label class="booleano-campo mt-2">
-                              <input
-                                type="checkbox"
-                                [checked]="valor(regla.id) === true"
-                                (change)="setBooleano(regla.id, $any($event.target).checked)"
-                              />
-                              <span>
-                                {{ definicion(regla)?.etiqueta ?? regla.nombre }}
-                                @if (nombreObjetivo(regla)) {
-                                  <strong>· {{ nombreObjetivo(regla) }}</strong>
+                          @if (regla.tipo === 'seleccion_multiple') {
+                            <div class="campo mt-2">
+                              <label>{{ fuenteDef(regla)?.etiqueta ?? 'Seleccioná opciones' }}</label>
+                              <div class="checkbox-lista">
+                                @for (piloto of pilotos(); track piloto.id) {
+                                  <label class="booleano-campo">
+                                    <input
+                                      type="checkbox"
+                                      [checked]="estaSeleccionadoMultiple(regla.id, piloto.id)"
+                                      (change)="toggleMultiple(regla.id, piloto.id)"
+                                    />
+                                    <span>{{ piloto.nombreCompleto }}</span>
+                                  </label>
                                 }
-                              </span>
-                            </label>
+                              </div>
+                            </div>
+                          }
+
+                          @if (regla.tipo === 'numero') {
+                            <div class="campo mt-2">
+                              <label>
+                                @if (regla.fuente === 'posicion_piloto') {
+                                  ¿En qué posición termina {{ nombrePiloto(regla.pilotoId) }}?
+                                } @else {
+                                  {{ regla.nombre }}
+                                }
+                              </label>
+                              <input
+                                type="number"
+                                min="1"
+                                max="99"
+                                [value]="valorNumero(regla.id) ?? ''"
+                                (input)="setPosicion(regla.id, $any($event.target).value)"
+                              />
+                            </div>
+                          }
+
+                          @if (regla.tipo === 'texto') {
+                            <div class="campo mt-2">
+                              <label>{{ regla.nombre }}</label>
+                              <input
+                                type="text"
+                                maxlength="120"
+                                [value]="valorTexto(regla.id)"
+                                (input)="setTexto(regla.id, $any($event.target).value)"
+                              />
+                            </div>
+                          }
+
+                          @if (regla.tipo === 'si_no') {
+                            <div class="campo mt-2">
+                              <label>{{ regla.nombre }}</label>
+                              <div class="fila" style="gap: 1rem;">
+                                <label class="booleano-campo">
+                                  <input
+                                    type="radio"
+                                    [name]="'sino-' + regla.id"
+                                    [checked]="valor(regla.id) === true"
+                                    (change)="setSiNo(regla.id, true)"
+                                  />
+                                  <span>Sí</span>
+                                </label>
+                                <label class="booleano-campo">
+                                  <input
+                                    type="radio"
+                                    [name]="'sino-' + regla.id"
+                                    [checked]="valor(regla.id) === false"
+                                    (change)="setSiNo(regla.id, false)"
+                                  />
+                                  <span>No</span>
+                                </label>
+                              </div>
+                            </div>
+                          }
+
+                          @if (regla.fuente === 'manual') {
+                            <p class="pequeno suave mt-1">Esta respuesta no se corrige automáticamente.</p>
                           }
                         </div>
                       }
@@ -456,8 +506,8 @@
                 <thead>
                   <tr>
                     <th>Regla</th>
-                    <th>Tipo</th>
-                    <th>Detalle</th>
+                    <th>Control</th>
+                    <th>Dato de F1</th>
                     <th>Puntos</th>
                   </tr>
                 </thead>
@@ -477,7 +527,8 @@
 
           <p class="suave pequeno mt-2">
             Las reglas se definieron al crear el prode y no se pueden modificar.
-            Las respuestas se corrigen automáticamente con los resultados de la F1.
+            Las respuestas se corrigen automáticamente con los resultados de la F1
+            cuando el dato elegido lo permite.
           </p>
         </div>
       }

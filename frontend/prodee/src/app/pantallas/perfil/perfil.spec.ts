@@ -28,7 +28,7 @@ function prode(overrides: Partial<ProdeResumen> = {}): ProdeResumen {
     codigoInvitacion: 'ABC123',
     reglas: {
       reglas: [
-        { id: 'podio', nombre: 'Podio', tipo: 'top', puntos: 5, posiciones: 3 },
+        { id: 'podio', nombre: 'Podio', tipo: 'ranking', fuente: 'clasificacion_final', puntos: 5, posiciones: 3 },
       ],
     },
     creadoEn: '2026-01-01T00:00:00Z',

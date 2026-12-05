@@ -50,68 +50,135 @@ function respuestaVacia(valor: ValorRespuesta | undefined): boolean {
   return false;
 }
 
-function valorBooleanoReal(
-  regla: ReglaPuntaje,
-  resultado: DatosResultado,
-): boolean {
-  const ganador = resultado.clasificacion[0] ?? null;
-  const podio = resultado.clasificacion.slice(0, 3);
-  const abandonos = resultado.abandonos ?? [];
+function comoTexto(valor: ValorRespuesta | undefined): string | null {
+  return typeof valor === 'string' && valor.trim() !== '' ? valor : null;
+}
 
-  switch (regla.condicion) {
-    case 'pole_gana':
-      return (
-        resultado.polePilotoId !== null &&
-        resultado.polePilotoId === ganador
-      );
-    case 'piloto_gana':
-      return regla.objetivoId != null && regla.objetivoId === ganador;
-    case 'piloto_podio':
-      return regla.objetivoId != null && podio.includes(regla.objetivoId);
-    case 'equipo_gana':
-      return (
-        regla.objetivoId != null &&
-        resultado.equipoGanadorId != null &&
-        regla.objetivoId === resultado.equipoGanadorId
-      );
-    case 'piloto_abandona':
-      return regla.objetivoId != null && abandonos.includes(regla.objetivoId);
+function comoNumero(valor: ValorRespuesta | undefined): number | null {
+  if (typeof valor === 'number' && Number.isFinite(valor)) return valor;
+  if (typeof valor === 'string' && valor.trim() !== '') {
+    const numero = Number(valor);
+    if (Number.isFinite(numero)) return numero;
+  }
+  return null;
+}
+
+function comoLista(valor: ValorRespuesta | undefined): string[] {
+  if (!Array.isArray(valor)) return [];
+  return valor.filter((id): id is string => typeof id === 'string' && id !== '');
+}
+
+function mismoConjunto(a: string[], b: string[]): boolean {
+  if (a.length !== b.length) return false;
+  const setB = new Set(b);
+  if (setB.size !== b.length) return false;
+  return a.every((id) => setB.has(id));
+}
+
+function valorReal(regla: ReglaPuntaje, resultado: DatosResultado): ValorRespuesta {
+  switch (regla.fuente) {
+    case 'ganador':
+      return resultado.clasificacion[0] ?? null;
+    case 'pole':
+      return resultado.polePilotoId;
+    case 'vuelta_rapida':
+      return resultado.vueltaRapidaPilotoId;
+    case 'equipo_ganador':
+      return resultado.equipoGanadorId ?? null;
+    case 'posicion_piloto': {
+      if (!regla.pilotoId) return null;
+      const indice = resultado.clasificacion.indexOf(regla.pilotoId);
+      return indice >= 0 ? indice + 1 : null;
+    }
+    case 'clasificacion_final': {
+      const n = regla.posiciones ?? 0;
+      return n > 0 ? resultado.clasificacion.slice(0, n) : [];
+    }
+    case 'podio':
+      return resultado.clasificacion.slice(0, 3);
+    case 'abandonos':
+      return resultado.abandonos ?? [];
+    case 'manual':
+      return null;
     default:
-      return false;
+      return null;
   }
 }
 
-function evaluarTop(
+function evaluarSeleccion(
   regla: ReglaPuntaje,
-  valor: ValorRespuesta,
-  resultado: DatosResultado,
+  valor: ValorRespuesta | undefined,
+  real: ValorRespuesta,
 ): DetalleRegla {
-  const pronosticados = Array.isArray(valor)
-    ? valor.filter((id): id is string => typeof id === 'string')
-    : [];
-  const posiciones =
-    regla.posiciones && regla.posiciones > 0
-      ? regla.posiciones
-      : pronosticados.length;
-  const reales = resultado.clasificacion.slice(0, posiciones);
-
-  let aciertos = 0;
-  for (let i = 0; i < posiciones; i++) {
-    if (
-      pronosticados[i] &&
-      pronosticados[i] === resultado.clasificacion[i]
-    ) {
-      aciertos++;
-    }
-  }
-
-  const acerto = posiciones > 0 && aciertos === posiciones;
+  const pronosticado = comoTexto(valor);
+  const realTexto = typeof real === 'string' ? real : null;
+  const acerto = pronosticado !== null && realTexto !== null && pronosticado === realTexto;
 
   return {
     reglaId: regla.id,
     nombre: regla.nombre,
     tipo: regla.tipo,
-    valorPronosticado: pronosticados,
+    valorPronosticado: pronosticado,
+    valorReal: realTexto,
+    aciertos: acerto ? 1 : 0,
+    acerto,
+    puntos: acerto ? regla.puntos : 0,
+  };
+}
+
+function evaluarSeleccionMultiple(
+  regla: ReglaPuntaje,
+  valor: ValorRespuesta | undefined,
+  real: ValorRespuesta,
+): DetalleRegla {
+  const pronosticado = comoLista(valor);
+  const reales = comoLista(real);
+  const acerto = pronosticado.length > 0 && mismoConjunto(pronosticado, reales);
+
+  // Puntos parciales: por cada acierto correcto (está en ambos) se suma,
+  // pero se descuenta elegir de más no aplica; mantenemos simple: todo o nada
+  // para no sorprender. El creador define puntos por acierto total.
+  // Para "abandonos/podio" la comparación más justa es por elemento correcto.
+  const setReal = new Set(reales);
+  const aciertos = pronosticado.filter((id) => setReal.has(id)).length;
+  const exacto = acerto;
+
+  return {
+    reglaId: regla.id,
+    nombre: regla.nombre,
+    tipo: regla.tipo,
+    valorPronosticado: pronosticado,
+    valorReal: reales,
+    aciertos,
+    acerto: exacto,
+    puntos: exacto ? regla.puntos : 0,
+  };
+}
+
+function evaluarRanking(
+  regla: ReglaPuntaje,
+  valor: ValorRespuesta | undefined,
+  real: ValorRespuesta,
+): DetalleRegla {
+  const pronosticado = comoLista(valor);
+  const posiciones = regla.posiciones && regla.posiciones > 0 ? regla.posiciones : pronosticado.length;
+  const reales = Array.isArray(real)
+    ? real.filter((id): id is string => typeof id === 'string').slice(0, posiciones)
+    : [];
+
+  let aciertos = 0;
+  for (let i = 0; i < posiciones; i++) {
+    if (pronosticado[i] && pronosticado[i] === reales[i]) {
+      aciertos++;
+    }
+  }
+
+  const acerto = posiciones > 0 && aciertos === posiciones;
+  return {
+    reglaId: regla.id,
+    nombre: regla.nombre,
+    tipo: regla.tipo,
+    valorPronosticado: pronosticado.slice(0, posiciones),
     valorReal: reales,
     aciertos,
     acerto,
@@ -119,73 +186,71 @@ function evaluarTop(
   };
 }
 
-function evaluarPosicion(
+function evaluarNumero(
   regla: ReglaPuntaje,
-  valor: ValorRespuesta,
-  resultado: DatosResultado,
+  valor: ValorRespuesta | undefined,
+  real: ValorRespuesta,
 ): DetalleRegla {
-  const pronosticada =
-    typeof valor === 'number'
-      ? valor
-      : typeof valor === 'string' && valor.trim() !== ''
-        ? Number(valor)
-        : null;
-  const indiceReal = regla.pilotoId
-    ? resultado.clasificacion.indexOf(regla.pilotoId)
-    : -1;
-  const real = indiceReal >= 0 ? indiceReal + 1 : null;
+  const pronosticado = comoNumero(valor);
+  const realNum = typeof real === 'number' && Number.isFinite(real) ? real : null;
   const acerto =
-    pronosticada !== null &&
-    Number.isInteger(pronosticada) &&
-    real !== null &&
-    pronosticada === real;
+    pronosticado !== null &&
+    realNum !== null &&
+    Number.isInteger(pronosticado) &&
+    pronosticado === realNum;
 
   return {
     reglaId: regla.id,
     nombre: regla.nombre,
     tipo: regla.tipo,
-    valorPronosticado: pronosticada,
-    valorReal: real,
+    valorPronosticado: pronosticado !== null && Number.isInteger(pronosticado) ? pronosticado : pronosticado,
+    valorReal: realNum,
     aciertos: acerto ? 1 : 0,
     acerto,
     puntos: acerto ? regla.puntos : 0,
   };
 }
 
-function evaluarPilotoUnico(
+function evaluarTexto(
   regla: ReglaPuntaje,
-  valor: ValorRespuesta,
-  real: string | null,
+  valor: ValorRespuesta | undefined,
+  real: ValorRespuesta,
 ): DetalleRegla {
-  const pronosticado = typeof valor === 'string' ? valor : null;
-  const acerto = pronosticado !== null && pronosticado === real;
+  const pronosticado = comoTexto(valor);
+  const realTexto = comoTexto(real);
+  // Texto solo se autocorrige si hay un valor real (fuente manual => null).
+  const acerto =
+    pronosticado !== null &&
+    realTexto !== null &&
+    pronosticado.trim().toLowerCase() === realTexto.trim().toLowerCase();
 
   return {
     reglaId: regla.id,
     nombre: regla.nombre,
     tipo: regla.tipo,
     valorPronosticado: pronosticado,
-    valorReal: real,
+    valorReal: realTexto,
     aciertos: acerto ? 1 : 0,
     acerto,
     puntos: acerto ? regla.puntos : 0,
   };
 }
 
-function evaluarBooleano(
+function evaluarSiNo(
   regla: ReglaPuntaje,
-  valor: ValorRespuesta,
-  real: boolean,
+  valor: ValorRespuesta | undefined,
+  real: ValorRespuesta,
 ): DetalleRegla {
   const pronosticado = typeof valor === 'boolean' ? valor : null;
-  const acerto = pronosticado !== null && pronosticado === real;
+  const realBool = typeof real === 'boolean' ? real : null;
+  const acerto = pronosticado !== null && realBool !== null && pronosticado === realBool;
 
   return {
     reglaId: regla.id,
     nombre: regla.nombre,
     tipo: regla.tipo,
     valorPronosticado: pronosticado,
-    valorReal: real,
+    valorReal: realBool,
     aciertos: acerto ? 1 : 0,
     acerto,
     puntos: acerto ? regla.puntos : 0,
@@ -197,60 +262,46 @@ function evaluarRegla(
   valor: ValorRespuesta | undefined,
   resultado: DatosResultado,
 ): DetalleRegla {
+  const real = valorReal(regla, resultado);
+
   if (respuestaVacia(valor)) {
-    return evaluarReglaVacia(regla, resultado);
+    return {
+      reglaId: regla.id,
+      nombre: regla.nombre,
+      tipo: regla.tipo,
+      valorPronosticado: null,
+      valorReal: real,
+      aciertos: 0,
+      acerto: false,
+      puntos: 0,
+    };
   }
 
   switch (regla.tipo) {
-    case 'top':
-      return evaluarTop(regla, valor ?? null, resultado);
-    case 'posicion':
-      return evaluarPosicion(regla, valor ?? null, resultado);
-    case 'pole':
-      return evaluarPilotoUnico(regla, valor ?? null, resultado.polePilotoId);
-    case 'vuelta_rapida':
-      return evaluarPilotoUnico(
-        regla,
-        valor ?? null,
-        resultado.vueltaRapidaPilotoId,
-      );
-    case 'booleano':
-      return evaluarBooleano(regla, valor ?? null, valorBooleanoReal(regla, resultado));
+    case 'seleccion':
+      return evaluarSeleccion(regla, valor, real);
+    case 'seleccion_multiple':
+      return evaluarSeleccionMultiple(regla, valor, real);
+    case 'ranking':
+      return evaluarRanking(regla, valor, real);
+    case 'numero':
+      return evaluarNumero(regla, valor, real);
+    case 'texto':
+      return evaluarTexto(regla, valor, real);
+    case 'si_no':
+      return evaluarSiNo(regla, valor, real);
     default:
-      return evaluarReglaVacia(regla, resultado);
+      return {
+        reglaId: regla.id,
+        nombre: regla.nombre,
+        tipo: regla.tipo,
+        valorPronosticado: valor ?? null,
+        valorReal: real,
+        aciertos: 0,
+        acerto: false,
+        puntos: 0,
+      };
   }
-}
-
-function evaluarReglaVacia(
-  regla: ReglaPuntaje,
-  resultado: DatosResultado,
-): DetalleRegla {
-  let valorReal: ValorRespuesta = null;
-
-  if (regla.tipo === 'pole') valorReal = resultado.polePilotoId;
-  if (regla.tipo === 'vuelta_rapida')
-    valorReal = resultado.vueltaRapidaPilotoId;
-  if (regla.tipo === 'top')
-    valorReal = resultado.clasificacion.slice(0, regla.posiciones ?? 0);
-  if (regla.tipo === 'posicion') {
-    const indice = regla.pilotoId
-      ? resultado.clasificacion.indexOf(regla.pilotoId)
-      : -1;
-    valorReal = indice >= 0 ? indice + 1 : null;
-  }
-  if (regla.tipo === 'booleano')
-    valorReal = valorBooleanoReal(regla, resultado);
-
-  return {
-    reglaId: regla.id,
-    nombre: regla.nombre,
-    tipo: regla.tipo,
-    valorPronosticado: null,
-    valorReal,
-    aciertos: 0,
-    acerto: false,
-    puntos: 0,
-  };
 }
 
 /**

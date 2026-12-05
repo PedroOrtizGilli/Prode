@@ -11,6 +11,7 @@ import type {
   RespuestaRegla,
 } from '../common/types';
 import { Carrera } from '../entities/carrera.entity';
+import { Equipo } from '../entities/equipo.entity';
 import { Piloto } from '../entities/piloto.entity';
 import { Pronostico } from '../entities/pronostico.entity';
 import { PuntajesService } from '../puntajes/puntajes.service';
@@ -26,6 +27,8 @@ export class PronosticosService {
     private readonly carreras: Repository<Carrera>,
     @InjectRepository(Piloto)
     private readonly pilotos: Repository<Piloto>,
+    @InjectRepository(Equipo)
+    private readonly equipos: Repository<Equipo>,
     private readonly prodes: ProdesService,
     private readonly puntajes: PuntajesService,
   ) {}
@@ -59,16 +62,22 @@ export class PronosticosService {
       );
     }
 
-    const { respuestas, pilotosAValidar } = this.validarRespuestas(
-      prode.reglas,
-      dto,
-    );
+    const { respuestas, pilotosAValidar, equiposAValidar } =
+      this.validarRespuestas(prode.reglas, dto);
 
     if (pilotosAValidar.size) {
       const ids = [...pilotosAValidar];
       const encontrados = await this.pilotos.countBy({ id: In(ids) });
       if (encontrados !== ids.length) {
         throw new BadRequestException('Uno o más pilotos no son válidos');
+      }
+    }
+
+    if (equiposAValidar.size) {
+      const ids = [...equiposAValidar];
+      const encontrados = await this.equipos.countBy({ id: In(ids) });
+      if (encontrados !== ids.length) {
+        throw new BadRequestException('Uno o más equipos no son válidos');
       }
     }
 
@@ -156,7 +165,11 @@ export class PronosticosService {
   private validarRespuestas(
     reglas: ReglasProde,
     dto: GuardarPronosticoDto,
-  ): { respuestas: RespuestaRegla[]; pilotosAValidar: Set<string> } {
+  ): {
+    respuestas: RespuestaRegla[];
+    pilotosAValidar: Set<string>;
+    equiposAValidar: Set<string>;
+  } {
     const lista = Array.isArray(reglas?.reglas) ? reglas.reglas : [];
 
     if (!lista.length) {
@@ -168,6 +181,7 @@ export class PronosticosService {
     const reglasPorId = new Map(lista.map((regla) => [regla.id, regla]));
     const respondidas = new Set<string>();
     const pilotosAValidar = new Set<string>();
+    const equiposAValidar = new Set<string>();
     const respuestas: RespuestaRegla[] = [];
 
     for (const respuesta of dto.respuestas) {
@@ -187,7 +201,7 @@ export class PronosticosService {
       respondidas.add(regla.id);
 
       respuestas.push(
-        this.validarRespuesta(regla, respuesta.valor, pilotosAValidar),
+        this.validarRespuesta(regla, respuesta.valor, pilotosAValidar, equiposAValidar),
       );
     }
 
@@ -195,21 +209,62 @@ export class PronosticosService {
       throw new BadRequestException('Respondé todas las reglas del prode');
     }
 
-    return { respuestas, pilotosAValidar };
+    return { respuestas, pilotosAValidar, equiposAValidar };
   }
 
   private validarRespuesta(
     regla: ReglaPuntaje,
     valor: unknown,
     pilotosAValidar: Set<string>,
+    equiposAValidar: Set<string>,
   ): RespuestaRegla {
     if (regla.pilotoId) pilotosAValidar.add(regla.pilotoId);
 
     switch (regla.tipo) {
-      case 'top': {
+      case 'seleccion': {
+        if (typeof valor !== 'string' || !valor.trim()) {
+          throw new BadRequestException(
+            `La regla "${regla.nombre}" espera una selección`,
+          );
+        }
+
+        if (regla.fuente === 'equipo_ganador') {
+          equiposAValidar.add(valor);
+        } else {
+          pilotosAValidar.add(valor);
+        }
+
+        return { reglaId: regla.id, valor };
+      }
+
+      case 'seleccion_multiple': {
         if (!Array.isArray(valor)) {
           throw new BadRequestException(
-            `La regla "${regla.nombre}" espera una lista de pilotos`,
+            `La regla "${regla.nombre}" espera una lista de opciones`,
+          );
+        }
+
+        const ids = valor.map((id) => String(id));
+        if (ids.some((id) => !id.trim())) {
+          throw new BadRequestException(
+            `La regla "${regla.nombre}" tiene una selección inválida`,
+          );
+        }
+
+        if (new Set(ids).size !== ids.length) {
+          throw new BadRequestException(
+            `No se puede repetir una opción en "${regla.nombre}"`,
+          );
+        }
+
+        for (const id of ids) pilotosAValidar.add(id);
+        return { reglaId: regla.id, valor: ids };
+      }
+
+      case 'ranking': {
+        if (!Array.isArray(valor)) {
+          throw new BadRequestException(
+            `La regla "${regla.nombre}" espera un orden de pilotos`,
           );
         }
 
@@ -218,7 +273,13 @@ export class PronosticosService {
 
         if (pilotos.length !== cantidad) {
           throw new BadRequestException(
-            `La regla "${regla.nombre}" requiere ${cantidad} pilotos`,
+            `La regla "${regla.nombre}" requiere ${cantidad} posiciones`,
+          );
+        }
+
+        if (pilotos.some((id) => !id.trim())) {
+          throw new BadRequestException(
+            `Completá todas las posiciones de "${regla.nombre}"`,
           );
         }
 
@@ -227,50 +288,45 @@ export class PronosticosService {
         }
 
         for (const piloto of pilotos) pilotosAValidar.add(piloto);
-
         return { reglaId: regla.id, valor: pilotos };
       }
 
-      case 'posicion': {
-        const posicion =
-          typeof valor === 'number' ? valor : Number(valor);
-
-        if (!Number.isInteger(posicion) || posicion < 1 || posicion > 20) {
+      case 'numero': {
+        const numero = typeof valor === 'number' ? valor : Number(valor);
+        if (!Number.isInteger(numero) || numero < 1 || numero > 99) {
           throw new BadRequestException(
-            `La regla "${regla.nombre}" espera una posición entre 1 y 20`,
+            `La regla "${regla.nombre}" espera un número entre 1 y 99`,
           );
         }
-
-        return { reglaId: regla.id, valor: posicion };
+        return { reglaId: regla.id, valor: numero };
       }
 
-      case 'pole':
-      case 'vuelta_rapida': {
-        if (typeof valor !== 'string' || !valor) {
+      case 'texto': {
+        if (typeof valor !== 'string') {
           throw new BadRequestException(
-            `La regla "${regla.nombre}" espera un piloto`,
+            `La regla "${regla.nombre}" espera un texto`,
           );
         }
-
-        pilotosAValidar.add(valor);
-        return { reglaId: regla.id, valor };
+        const texto = valor.trim();
+        if (!texto) {
+          throw new BadRequestException(
+            `La regla "${regla.nombre}" no puede estar vacía`,
+          );
+        }
+        if (texto.length > 120) {
+          throw new BadRequestException(
+            `La regla "${regla.nombre}" supera el máximo de 120 caracteres`,
+          );
+        }
+        return { reglaId: regla.id, valor: texto };
       }
 
-      case 'booleano': {
+      case 'si_no': {
         if (typeof valor !== 'boolean') {
           throw new BadRequestException(
-            `La regla "${regla.nombre}" espera una respuesta de sí o no`,
+            `La regla "${regla.nombre}" espera una respuesta de Sí o No`,
           );
         }
-
-        if (
-          regla.condicion !== 'pole_gana' &&
-          regla.condicion !== 'equipo_gana' &&
-          regla.objetivoId
-        ) {
-          pilotosAValidar.add(regla.objetivoId);
-        }
-
         return { reglaId: regla.id, valor };
       }
 

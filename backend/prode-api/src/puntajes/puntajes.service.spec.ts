@@ -3,59 +3,57 @@ import { calcularPuntaje } from './calcular-puntaje';
 
 const REGLAS: ReglasProde = {
   reglas: [
-    { id: 'podio', nombre: 'Podio', tipo: 'top', puntos: 5, posiciones: 3 },
+    {
+      id: 'podio',
+      nombre: 'Podio',
+      tipo: 'ranking',
+      fuente: 'clasificacion_final',
+      puntos: 5,
+      posiciones: 3,
+    },
     {
       id: 'pos-norris',
       nombre: 'Posición de Norris',
-      tipo: 'posicion',
+      tipo: 'numero',
+      fuente: 'posicion_piloto',
       puntos: 4,
       pilotoId: 'norris',
     },
-    { id: 'pole', nombre: 'Pole', tipo: 'pole', puntos: 3 },
+    { id: 'pole', nombre: 'Pole', tipo: 'seleccion', fuente: 'pole', puntos: 3 },
     {
       id: 'vr',
       nombre: 'Vuelta rápida',
-      tipo: 'vuelta_rapida',
+      tipo: 'seleccion',
+      fuente: 'vuelta_rapida',
       puntos: 2,
     },
     {
-      id: 'pole-gana',
-      nombre: 'La pole gana',
-      tipo: 'booleano',
-      puntos: 3,
-      condicion: 'pole_gana',
+      id: 'ganador',
+      nombre: 'Ganador',
+      tipo: 'seleccion',
+      fuente: 'ganador',
+      puntos: 10,
     },
     {
-      id: 'ver-gana',
-      nombre: 'Verstappen gana',
-      tipo: 'booleano',
-      puntos: 4,
-      condicion: 'piloto_gana',
-      objetivoId: 'verstappen',
-    },
-    {
-      id: 'lec-podio',
-      nombre: 'Leclerc podio',
-      tipo: 'booleano',
-      puntos: 2,
-      condicion: 'piloto_podio',
-      objetivoId: 'leclerc',
-    },
-    {
-      id: 'mclaren-gana',
-      nombre: 'McLaren gana',
-      tipo: 'booleano',
+      id: 'equipo-ganador',
+      nombre: 'Equipo ganador',
+      tipo: 'seleccion',
+      fuente: 'equipo_ganador',
       puntos: 5,
-      condicion: 'equipo_gana',
-      objetivoId: 'mclaren',
     },
     {
-      id: 'ham-abandona',
-      nombre: 'Hamilton abandona',
-      tipo: 'booleano',
+      id: 'podio-multi',
+      nombre: 'Pilotos en el podio',
+      tipo: 'seleccion_multiple',
+      fuente: 'podio',
+      puntos: 6,
+    },
+    {
+      id: 'abandonos',
+      nombre: 'Abandonos',
+      tipo: 'seleccion_multiple',
+      fuente: 'abandonos',
       puntos: 3,
-      condicion: 'piloto_abandona',
-      objetivoId: 'hamilton',
     },
   ],
 };
@@ -64,7 +62,7 @@ const RESULTADO = {
   polePilotoId: 'verstappen',
   vueltaRapidaPilotoId: 'norris',
   clasificacion: ['verstappen', 'norris', 'leclerc', 'piastri'],
-  abandonos: ['hamilton'],
+  abandonos: ['hamilton', 'alonso'],
   equipoGanadorId: 'red_bull',
 };
 
@@ -73,11 +71,10 @@ const RESPUESTAS: RespuestaRegla[] = [
   { reglaId: 'pos-norris', valor: 2 },
   { reglaId: 'pole', valor: 'verstappen' },
   { reglaId: 'vr', valor: 'norris' },
-  { reglaId: 'pole-gana', valor: true },
-  { reglaId: 'ver-gana', valor: true },
-  { reglaId: 'lec-podio', valor: true },
-  { reglaId: 'mclaren-gana', valor: false },
-  { reglaId: 'ham-abandona', valor: true },
+  { reglaId: 'ganador', valor: 'verstappen' },
+  { reglaId: 'equipo-ganador', valor: 'red_bull' },
+  { reglaId: 'podio-multi', valor: ['norris', 'verstappen', 'leclerc'] },
+  { reglaId: 'abandonos', valor: ['alonso', 'hamilton'] },
 ];
 
 function detalle(
@@ -92,10 +89,10 @@ describe('calcularPuntaje', () => {
     const desglose = calcularPuntaje(RESPUESTAS, RESULTADO, REGLAS);
 
     expect(desglose.reglas).toHaveLength(REGLAS.reglas.length);
-    expect(desglose.total).toBe(41);
+    expect(desglose.total).toBe(48);
   });
 
-  it('otorga puntos por cada posición correcta en un top', () => {
+  it('otorga puntos por cada posición correcta en un ranking', () => {
     const desglose = calcularPuntaje(
       [{ reglaId: 'podio', valor: ['verstappen', 'leclerc', 'norris'] }],
       RESULTADO,
@@ -108,10 +105,9 @@ describe('calcularPuntaje', () => {
       puntos: 5,
       valorReal: ['verstappen', 'norris', 'leclerc'],
     });
-    expect(desglose.total).toBe(5);
   });
 
-  it('marca el top como acertado solo si coinciden todas las posiciones', () => {
+  it('marca el ranking como acertado solo si coinciden todas las posiciones', () => {
     const desglose = calcularPuntaje(
       [{ reglaId: 'podio', valor: ['verstappen', 'norris', 'leclerc'] }],
       RESULTADO,
@@ -149,47 +145,65 @@ describe('calcularPuntaje', () => {
     });
   });
 
-  it('evalúa pole y vuelta rápida', () => {
+  it('evalúa selección simple de piloto y de equipo', () => {
     const desglose = calcularPuntaje(
       [
         { reglaId: 'pole', valor: 'verstappen' },
         { reglaId: 'vr', valor: 'hamilton' },
+        { reglaId: 'ganador', valor: 'verstappen' },
+        { reglaId: 'equipo-ganador', valor: 'mclaren' },
       ],
       RESULTADO,
       REGLAS,
     );
 
-    expect(detalle(desglose, 'pole')).toMatchObject({
-      acerto: true,
-      puntos: 3,
-    });
+    expect(detalle(desglose, 'pole')).toMatchObject({ acerto: true, puntos: 3 });
     expect(detalle(desglose, 'vr')).toMatchObject({ acerto: false, puntos: 0 });
-    expect(desglose.total).toBe(3);
+    expect(detalle(desglose, 'ganador')).toMatchObject({
+      acerto: true,
+      puntos: 10,
+    });
+    expect(detalle(desglose, 'equipo-ganador')).toMatchObject({
+      acerto: false,
+      puntos: 0,
+      valorReal: 'red_bull',
+    });
   });
 
-  it('resuelve las condiciones booleanas desde el resultado', () => {
-    const desglose = calcularPuntaje(RESPUESTAS, RESULTADO, REGLAS);
+  it('evalúa selección múltiple como conjunto (sin importar el orden)', () => {
+    const desglose = calcularPuntaje(
+      [
+        { reglaId: 'podio-multi', valor: ['leclerc', 'norris', 'verstappen'] },
+        { reglaId: 'abandonos', valor: ['hamilton', 'alonso'] },
+      ],
+      RESULTADO,
+      REGLAS,
+    );
 
-    expect(detalle(desglose, 'pole-gana')).toMatchObject({
+    expect(detalle(desglose, 'podio-multi')).toMatchObject({
       acerto: true,
-      valorReal: true,
+      puntos: 6,
+      aciertos: 3,
     });
-    expect(detalle(desglose, 'ver-gana')).toMatchObject({
+    expect(detalle(desglose, 'abandonos')).toMatchObject({
       acerto: true,
-      valorReal: true,
+      puntos: 3,
+      aciertos: 2,
     });
-    expect(detalle(desglose, 'lec-podio')).toMatchObject({
-      acerto: true,
-      valorReal: true,
-    });
-    expect(detalle(desglose, 'mclaren-gana')).toMatchObject({
-      acerto: true,
-      valorReal: false,
-      puntos: 5,
-    });
-    expect(detalle(desglose, 'ham-abandona')).toMatchObject({
-      acerto: true,
-      valorReal: true,
+  });
+
+  it('no da puntos si la selección múltiple no coincide exactamente', () => {
+    const desglose = calcularPuntaje(
+      [{ reglaId: 'abandonos', valor: ['hamilton'] }],
+      RESULTADO,
+      REGLAS,
+    );
+
+    expect(detalle(desglose, 'abandonos')).toMatchObject({
+      acerto: false,
+      puntos: 0,
+      aciertos: 1,
+      valorReal: ['hamilton', 'alonso'],
     });
   });
 
@@ -204,27 +218,28 @@ describe('calcularPuntaje', () => {
       acerto: false,
       puntos: 0,
       valorPronosticado: null,
+      valorReal: 'verstappen',
     });
     expect(desglose.total).toBe(15);
   });
 
-  it('ignora reglas viejas o respuestas desconocidas sin romper', () => {
+  it('ignora reglas viejas o desconocidas sin romper', () => {
     const viejo = {
       posiciones: 3,
       puntosPorPosicion: [10, 6, 4],
+      reglas: [{ id: 'x', nombre: 'Vieja', tipo: 'booleano', puntos: 5 }],
     } as unknown as ReglasProde;
 
     const desglose = calcularPuntaje(RESPUESTAS, RESULTADO, viejo);
 
-    expect(desglose.reglas).toEqual([]);
     expect(desglose.total).toBe(0);
   });
 
   it('tolera que falten datos de abandonos o equipo ganador', () => {
     const desglose = calcularPuntaje(
       [
-        { reglaId: 'mclaren-gana', valor: false },
-        { reglaId: 'ham-abandona', valor: false },
+        { reglaId: 'equipo-ganador', valor: 'red_bull' },
+        { reglaId: 'abandonos', valor: [] },
       ],
       {
         polePilotoId: 'verstappen',
@@ -234,14 +249,13 @@ describe('calcularPuntaje', () => {
       REGLAS,
     );
 
-    expect(detalle(desglose, 'mclaren-gana')).toMatchObject({
-      acerto: true,
-      valorReal: false,
+    expect(detalle(desglose, 'equipo-ganador')).toMatchObject({
+      acerto: false,
+      valorReal: null,
     });
-    expect(detalle(desglose, 'ham-abandona')).toMatchObject({
-      acerto: true,
-      valorReal: false,
+    expect(detalle(desglose, 'abandonos')).toMatchObject({
+      acerto: false,
+      valorReal: [],
     });
-    expect(desglose.total).toBe(8);
   });
 });

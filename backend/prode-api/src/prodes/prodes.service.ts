@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
-import type { ReglasProde, TipoRegla } from '../common/types';
+import type { FuenteDatoF1, ReglasProde, TipoControl } from '../common/types';
 import { Carrera } from '../entities/carrera.entity';
 import { ProdeMiembro } from '../entities/prode-miembro.entity';
 import { Prode } from '../entities/prode.entity';
@@ -380,49 +380,53 @@ export class ProdesService {
         );
       }
 
-      this.validarTipoRegla(regla.tipo, regla);
+      this.validarRegla(regla.tipo, regla.fuente, regla);
     }
   }
 
-  private validarTipoRegla(tipo: TipoRegla, regla: ReglasProde['reglas'][number]): void {
-    switch (tipo) {
-      case 'top':
-        if (
-          !Number.isInteger(regla.posiciones) ||
-          (regla.posiciones ?? 0) < 1 ||
-          (regla.posiciones ?? 0) > 20
-        ) {
-          throw new BadRequestException(
-            `La regla "${regla.nombre}" necesita una cantidad de posiciones entre 1 y 20`,
-          );
-        }
-        break;
-      case 'posicion':
-        if (!regla.pilotoId) {
-          throw new BadRequestException(
-            `La regla "${regla.nombre}" necesita un piloto`,
-          );
-        }
-        break;
-      case 'pole':
-      case 'vuelta_rapida':
-        break;
-      case 'booleano':
-        if (!regla.condicion) {
-          throw new BadRequestException(
-            `La regla "${regla.nombre}" necesita una condición`,
-          );
-        }
-        if (regla.condicion !== 'pole_gana' && !regla.objetivoId) {
-          throw new BadRequestException(
-            `La regla "${regla.nombre}" necesita un piloto o equipo objetivo`,
-          );
-        }
-        break;
-      default:
+  private validarRegla(
+    tipo: TipoControl,
+    fuente: FuenteDatoF1,
+    regla: ReglasProde['reglas'][number],
+  ): void {
+    const combinacionesValidas: Record<TipoControl, FuenteDatoF1[]> = {
+      seleccion: ['ganador', 'pole', 'vuelta_rapida', 'equipo_ganador', 'manual'],
+      seleccion_multiple: ['podio', 'abandonos', 'manual'],
+      ranking: ['clasificacion_final', 'manual'],
+      numero: ['posicion_piloto', 'manual'],
+      texto: ['manual'],
+      si_no: ['manual'],
+    };
+
+    const fuentesPermitidas = combinacionesValidas[tipo];
+    if (!fuentesPermitidas) {
+      throw new BadRequestException(
+        `El tipo de control de "${regla.nombre}" no es válido`,
+      );
+    }
+
+    if (!fuentesPermitidas.includes(fuente)) {
+      throw new BadRequestException(
+        `La fuente de dato de "${regla.nombre}" no es compatible con el tipo de control elegido`,
+      );
+    }
+
+    if (tipo === 'ranking') {
+      if (
+        !Number.isInteger(regla.posiciones) ||
+        (regla.posiciones ?? 0) < 1 ||
+        (regla.posiciones ?? 0) > 20
+      ) {
         throw new BadRequestException(
-          `El tipo de la regla "${regla.nombre}" no es válido`,
+          `La regla "${regla.nombre}" necesita una cantidad de posiciones entre 1 y 20`,
         );
+      }
+    }
+
+    if (fuente === 'posicion_piloto' && !regla.pilotoId) {
+      throw new BadRequestException(
+        `La regla "${regla.nombre}" necesita un piloto`,
+      );
     }
   }
 

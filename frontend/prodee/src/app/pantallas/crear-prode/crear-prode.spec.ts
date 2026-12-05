@@ -84,42 +84,48 @@ describe('CrearProde', () => {
 
     expect(c.reglas()).toHaveLength(1);
     expect(c.reglas()[0]).toMatchObject({
-      nombre: 'Top / podio',
-      tipo: 'top',
+      nombre: 'Ganador de la carrera',
+      tipo: 'seleccion',
+      fuente: 'ganador',
       puntos: 5,
-      posiciones: 3,
     });
-    expect(c.totalMaximo()).toBe(15);
+    expect(c.totalMaximo()).toBe(5);
   });
 
-  it('cambia el tipo de regla y ajusta sus campos', () => {
+  it('cambia el tipo de control y ajusta fuente/campos', () => {
     const c = fixture.componentInstance as any;
     c.agregarRegla();
     const id = c.reglas()[0].id;
 
-    c.setTipo(id, 'posicion');
-    expect(c.reglas()[0]).toMatchObject({ tipo: 'posicion', pilotoId: 'p1' });
-
-    c.setTipo(id, 'booleano');
+    c.setTipo(id, 'ranking');
     expect(c.reglas()[0]).toMatchObject({
-      tipo: 'booleano',
-      condicion: 'pole_gana',
+      tipo: 'ranking',
+      fuente: 'clasificacion_final',
+      posiciones: 3,
     });
 
-    c.setCondicion(id, 'piloto_gana');
+    c.setTipo(id, 'numero');
     expect(c.reglas()[0]).toMatchObject({
-      condicion: 'piloto_gana',
-      objetivoId: 'p1',
+      tipo: 'numero',
+      fuente: 'posicion_piloto',
+      pilotoId: 'p1',
     });
 
-    c.setObjetivo(id, 'p2');
-    expect(c.reglas()[0].objetivoId).toBe('p2');
+    c.setTipo(id, 'seleccion_multiple');
+    expect(c.reglas()[0]).toMatchObject({
+      tipo: 'seleccion_multiple',
+      fuente: 'podio',
+    });
+
+    c.setFuente(id, 'abandonos');
+    expect(c.reglas()[0].fuente).toBe('abandonos');
   });
 
   it('normaliza los puntos y las posiciones', () => {
     const c = fixture.componentInstance as any;
     c.agregarRegla();
     const id = c.reglas()[0].id;
+    c.setTipo(id, 'ranking');
 
     c.setPuntos(id, '150');
     expect(c.reglas()[0].puntos).toBe(100);
@@ -178,6 +184,7 @@ describe('CrearProde', () => {
     c.descripcion.set('  Grupo de amigos  ');
     c.agregarRegla();
     const id = c.reglas()[0].id;
+    c.setTipo(id, 'ranking');
     c.setNombre(id, '  Podio  ');
     c.setPuntos(id, '5');
     c.setPosiciones(id, '3');
@@ -192,7 +199,8 @@ describe('CrearProde', () => {
           {
             id,
             nombre: 'Podio',
-            tipo: 'top',
+            tipo: 'ranking',
+            fuente: 'clasificacion_final',
             puntos: 5,
             posiciones: 3,
           },

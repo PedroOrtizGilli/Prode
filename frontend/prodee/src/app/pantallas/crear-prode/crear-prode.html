@@ -64,8 +64,8 @@
 
         <h2 class="bloque-titulo mt-3">Reglas de puntaje</h2>
         <p class="pequeno suave mt-0">
-          Armá tus propias categorías. Las respuestas se corrigen solas con los
-          resultados oficiales de la F1.
+          Elegí el tipo de control y el dato de F1 que se corrige automáticamente.
+          El nombre lo definís vos.
         </p>
 
         <div class="reglas-lista">
@@ -88,19 +88,19 @@
                   <input
                     type="text"
                     maxlength="80"
-                    placeholder="Ej: Podio de la carrera"
+                    placeholder="Ej: Pole position"
                     [value]="regla.nombre"
                     (input)="setNombre(regla.id, $any($event.target).value)"
                   />
                 </div>
 
                 <div class="campo">
-                  <label>Tipo</label>
+                  <label>Tipo de control</label>
                   <select
                     [value]="regla.tipo"
                     (change)="setTipo(regla.id, $any($event.target).value)"
                   >
-                    @for (tipo of tiposRegla; track tipo) {
+                    @for (tipo of tiposControl; track tipo) {
                       <option [value]="tipo" [selected]="tipo === regla.tipo">
                         {{ etiquetasTipo[tipo] }}
                       </option>
@@ -109,7 +109,24 @@
                 </div>
               </div>
 
-              @if (regla.tipo === 'top') {
+              <div class="campo">
+                <label>Dato de F1 (corrección automática)</label>
+                <select
+                  [value]="regla.fuente"
+                  (change)="setFuente(regla.id, $any($event.target).value)"
+                >
+                  @for (fuente of fuentes(regla.tipo); track fuente.valor) {
+                    <option
+                      [value]="fuente.valor"
+                      [selected]="fuente.valor === regla.fuente"
+                    >
+                      {{ fuente.etiqueta }}
+                    </option>
+                  }
+                </select>
+              </div>
+
+              @if (regla.tipo === 'ranking') {
                 <div class="campo">
                   <label>Cantidad de posiciones</label>
                   <input
@@ -120,12 +137,12 @@
                     (input)="setPosiciones(regla.id, $any($event.target).value)"
                   />
                   <span class="pequeno suave">
-                    El jugador elige un piloto por cada posición.
+                    El jugador ordena un piloto por cada posición.
                   </span>
                 </div>
               }
 
-              @if (regla.tipo === 'posicion') {
+              @if (regla.fuente === 'posicion_piloto') {
                 <div class="campo">
                   <label>Piloto</label>
                   <select
@@ -145,66 +162,6 @@
                 </div>
               }
 
-              @if (regla.tipo === 'booleano') {
-                <div class="campo">
-                  <label>Condición</label>
-                  <select
-                    [value]="regla.condicion ?? ''"
-                    (change)="setCondicion(regla.id, $any($event.target).value)"
-                  >
-                    @for (definicion of definiciones; track definicion.valor) {
-                      <option
-                        [value]="definicion.valor"
-                        [selected]="definicion.valor === regla.condicion"
-                      >
-                        {{ definicion.etiqueta }}
-                      </option>
-                    }
-                  </select>
-                </div>
-
-                @if (definicion(regla); as def) {
-                  @if (def.objetivo === 'piloto') {
-                    <div class="campo">
-                      <label>Piloto</label>
-                      <select
-                        [value]="regla.objetivoId ?? ''"
-                        (change)="setObjetivo(regla.id, $any($event.target).value)"
-                      >
-                        <option value="">Elegir piloto…</option>
-                        @for (piloto of pilotos(); track piloto.id) {
-                          <option
-                            [value]="piloto.id"
-                            [selected]="piloto.id === regla.objetivoId"
-                          >
-                            {{ piloto.nombreCompleto }}
-                          </option>
-                        }
-                      </select>
-                    </div>
-                  }
-                  @if (def.objetivo === 'equipo') {
-                    <div class="campo">
-                      <label>Equipo</label>
-                      <select
-                        [value]="regla.objetivoId ?? ''"
-                        (change)="setObjetivo(regla.id, $any($event.target).value)"
-                      >
-                        <option value="">Elegir equipo…</option>
-                        @for (equipo of equipos(); track equipo.id) {
-                          <option
-                            [value]="equipo.id"
-                            [selected]="equipo.id === regla.objetivoId"
-                          >
-                            {{ equipo.nombre }}
-                          </option>
-                        }
-                      </select>
-                    </div>
-                  }
-                }
-              }
-
               <div class="campo">
                 <label>Puntos si acertás</label>
                 <input
@@ -214,7 +171,7 @@
                   [value]="regla.puntos"
                   (input)="setPuntos(regla.id, $any($event.target).value)"
                 />
-                @if (regla.tipo === 'top') {
+                @if (regla.tipo === 'ranking') {
                   <span class="pequeno suave">
                     Se suman por cada posición correcta.
                   </span>
@@ -267,7 +224,7 @@
             <li>
               <span>{{ regla.nombre || 'Regla sin nombre' }}</span>
               <strong>
-                {{ regla.tipo === 'top' ? regla.puntos * (regla.posiciones ?? 0) : regla.puntos }} pts
+                {{ regla.tipo === 'ranking' ? regla.puntos * (regla.posiciones ?? 0) : regla.puntos }} pts
               </strong>
             </li>
           }

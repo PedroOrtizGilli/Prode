@@ -2,29 +2,33 @@ import { inject, Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { API_URL } from '../core/config';
 
-export type TipoRegla =
-  | 'top'
-  | 'posicion'
+export type TipoControl =
+  | 'seleccion'
+  | 'seleccion_multiple'
+  | 'ranking'
+  | 'numero'
+  | 'texto'
+  | 'si_no';
+
+export type FuenteDatoF1 =
+  | 'ganador'
   | 'pole'
   | 'vuelta_rapida'
-  | 'booleano';
-
-export type CondicionBooleana =
-  | 'pole_gana'
-  | 'piloto_gana'
-  | 'piloto_podio'
-  | 'equipo_gana'
-  | 'piloto_abandona';
+  | 'equipo_ganador'
+  | 'posicion_piloto'
+  | 'clasificacion_final'
+  | 'podio'
+  | 'abandonos'
+  | 'manual';
 
 export interface ReglaPuntaje {
   id: string;
   nombre: string;
-  tipo: TipoRegla;
+  tipo: TipoControl;
+  fuente: FuenteDatoF1;
   puntos: number;
   posiciones?: number;
   pilotoId?: string;
-  condicion?: CondicionBooleana;
-  objetivoId?: string;
 }
 
 export interface ReglasProde {
@@ -41,7 +45,7 @@ export interface RespuestaRegla {
 export interface DetalleRegla {
   reglaId: string;
   nombre: string;
-  tipo: TipoRegla;
+  tipo: TipoControl;
   valorPronosticado: ValorRespuesta;
   valorReal: ValorRespuesta;
   aciertos: number;
@@ -149,56 +153,54 @@ export interface GuardarPronosticoPayload {
   respuestas: RespuestaRegla[];
 }
 
-export const ETIQUETAS_TIPO_REGLA: Record<TipoRegla, string> = {
-  top: 'Top / podio',
-  posicion: 'Posición de un piloto',
-  pole: 'Pole position',
-  vuelta_rapida: 'Vuelta rápida',
-  booleano: 'Sí / No',
+export const ETIQUETAS_TIPO_CONTROL: Record<TipoControl, string> = {
+  seleccion: 'Selección de una lista',
+  seleccion_multiple: 'Selección múltiple (checkboxes)',
+  ranking: 'Ranking / orden',
+  numero: 'Número',
+  texto: 'Texto',
+  si_no: 'Sí / No',
 };
 
-export const TIPOS_REGLA: TipoRegla[] = [
-  'top',
-  'posicion',
-  'pole',
-  'vuelta_rapida',
-  'booleano',
+export const TIPOS_CONTROL: TipoControl[] = [
+  'seleccion',
+  'seleccion_multiple',
+  'ranking',
+  'numero',
+  'texto',
+  'si_no',
 ];
 
-export interface DefinicionCondicion {
-  valor: CondicionBooleana;
+export interface DefinicionFuente {
+  valor: FuenteDatoF1;
   etiqueta: string;
-  objetivo: 'piloto' | 'equipo' | null;
+  tiposCompatibles: TipoControl[];
+  /** Si necesita elegir un piloto al configurar la regla. */
+  requierePiloto?: boolean;
+  /** Si la selección es de equipos (en vez de pilotos). */
+  usaEquipos?: boolean;
 }
 
-export const DEFINICIONES_CONDICION: DefinicionCondicion[] = [
-  { valor: 'pole_gana', etiqueta: 'La pole gana la carrera', objetivo: null },
-  {
-    valor: 'piloto_gana',
-    etiqueta: 'Un piloto gana la carrera',
-    objetivo: 'piloto',
-  },
-  {
-    valor: 'piloto_podio',
-    etiqueta: 'Un piloto termina en el podio',
-    objetivo: 'piloto',
-  },
-  {
-    valor: 'equipo_gana',
-    etiqueta: 'Un equipo gana la carrera',
-    objetivo: 'equipo',
-  },
-  {
-    valor: 'piloto_abandona',
-    etiqueta: 'Un piloto abandona la carrera',
-    objetivo: 'piloto',
-  },
+export const DEFINICIONES_FUENTE: DefinicionFuente[] = [
+  { valor: 'ganador', etiqueta: 'Ganador de la carrera', tiposCompatibles: ['seleccion'] },
+  { valor: 'pole', etiqueta: 'Pole position', tiposCompatibles: ['seleccion'] },
+  { valor: 'vuelta_rapida', etiqueta: 'Vuelta rápida', tiposCompatibles: ['seleccion'] },
+  { valor: 'equipo_ganador', etiqueta: 'Equipo ganador', tiposCompatibles: ['seleccion'], usaEquipos: true },
+  { valor: 'clasificacion_final', etiqueta: 'Clasificación final (top)', tiposCompatibles: ['ranking'] },
+  { valor: 'podio', etiqueta: 'Pilotos en el podio', tiposCompatibles: ['seleccion_multiple'] },
+  { valor: 'abandonos', etiqueta: 'Pilotos que abandonan', tiposCompatibles: ['seleccion_multiple'] },
+  { valor: 'posicion_piloto', etiqueta: 'Posición final de un piloto', tiposCompatibles: ['numero'], requierePiloto: true },
+  { valor: 'manual', etiqueta: 'Corrección manual (sin automático)', tiposCompatibles: ['seleccion', 'seleccion_multiple', 'ranking', 'numero', 'texto', 'si_no'] },
 ];
 
-export function definicionCondicion(
-  condicion: CondicionBooleana | undefined,
-): DefinicionCondicion | undefined {
-  return DEFINICIONES_CONDICION.find((item) => item.valor === condicion);
+export function fuentesParaTipo(tipo: TipoControl): DefinicionFuente[] {
+  return DEFINICIONES_FUENTE.filter((f) => f.tiposCompatibles.includes(tipo));
+}
+
+export function definicionFuente(
+  fuente: FuenteDatoF1 | undefined,
+): DefinicionFuente | undefined {
+  return DEFINICIONES_FUENTE.find((f) => f.valor === fuente);
 }
 
 @Injectable({ providedIn: 'root' })
