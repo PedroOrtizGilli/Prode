@@ -1,3 +1,7 @@
+import 'reflect-metadata';
+// `pg` se carga de forma dinámica desde TypeORM; el import explícito
+// asegura que Vercel lo incluya en el bundle de la función.
+import 'pg';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import type { INestApplication } from '@nestjs/common';
