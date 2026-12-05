@@ -37,7 +37,7 @@ La base de datos es el **mismo proyecto de Supabase** que ya usás en desarrollo
 | `DATABASE_URL` | Cadena **Transaction pooler** de Supabase (puerto `6543`) |
 | `DB_SSL` | `true` |
 | `DB_SYNC` | `false` |
-| `DB_POOL_MAX` | `5` |
+| `DB_POOL_MAX` | `1` (serverless: una conexión por instancia) |
 | `JWT_SECRET` | Cadena larga y aleatoria (ver abajo) |
 | `JWT_EXPIRES` | `7d` |
 | `ADMIN_USERNAME` | `admin` |
@@ -63,6 +63,11 @@ En Supabase: **Project Settings → Database → Connection string → Transacti
 ```
 postgresql://postgres.ekypjdiklsiufpigcvlu:<TU_PASSWORD>@aws-1-us-east-1.pooler.supabase.com:6543/postgres
 ```
+
+> En producción serverless usá **siempre** el Transaction pooler (puerto `6543`) con `DB_POOL_MAX=1`.
+> El Session pooler (puerto `5432`) limita a ~15 clientes y se agota con varias instancias de Vercel
+> (`EMAXCONNSESSION: max clients reached in session mode`). El Session pooler queda solo para
+> desarrollo local, donde `DB_SYNC=true` necesita una sesión estable.
 
 > La contraseña de la base **no se pega en el chat ni se commitea**: va directo en la variable `DATABASE_URL` de Vercel.
 >

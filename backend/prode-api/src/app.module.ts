@@ -43,7 +43,9 @@ import { UsuariosModule } from './usuarios/usuarios.module';
           logging: config.get<string>('DB_LOGGING') === 'true',
           extra: {
             // Pool pequeño: cada instancia serverless abre sus propias conexiones.
-            max: Number(config.get<string>('DB_POOL_MAX') ?? 5),
+            max: Number(config.get<string>('DB_POOL_MAX') ?? 1),
+            idleTimeoutMillis: 10_000,
+            connectionTimeoutMillis: 10_000,
           },
         };
       },
