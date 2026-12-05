@@ -1,21 +1,22 @@
-# 🏎️ Prode F1
+# Prode F1
 
 Aplicación para armar y gestionar **pronósticos de carreras de Fórmula 1** entre amigos. Permite crear prodes, ingresar predicciones por carrera y llevar el puntaje de forma automática.
 
-## 📌 Funcionalidades
+## Funcionalidades
 
 - Registro e inicio de sesión con JWT y contraseñas hasheadas (bcrypt).
 - Crear y unirse a prodes con código de invitación.
 - Reglas de puntaje configurables **solo al crear** el prode y luego bloqueadas.
-- Pronósticos por carrera: Top 3 a Top 10, pole position y vuelta rápida.
-- Cierre automático de pronósticos al inicio de la clasificación.
-- Resultados reales y puntaje automático por carrera.
-- Ranking y tabla de posiciones en vivo.
+- Reglas genéricas: el creador elige el **control** (selección de una lista, selección múltiple/checkboxes, ranking/orden, número, texto o Sí/No), el **dato de F1** para la corrección automática y los puntos.
+- Corrección automática con resultados oficiales (Jolpica/Ergast) cuando la regla tiene un dato de F1 asociado; también permite corrección manual.
+- Pronósticos por carrera y cierre automático al inicio de la clasificación.
+- Puntaje automático por carrera y ranking del grupo.
 - Calendario, pilotos y equipos oficiales de F1.
 - Panel de administración con usuarios, estadísticas y sincronización de datos.
 - Noticias de F1 desde el feed oficial de Formula1.com.
+- El prode usa siempre la **temporada en curso** (sin selector manual).
 
-## 🛠️ Stack
+## Stack
 
 | Capa | Tecnología |
 |------|-----------|
@@ -26,7 +27,7 @@ Aplicación para armar y gestionar **pronósticos de carreras de Fórmula 1** en
 | Datos de F1 | [Jolpica / Ergast](https://api.jolpi.ca/ergast/f1) |
 | Noticias | [RSS2JSON](https://rss2json.com) + feed oficial de [Formula1.com](https://www.formula1.com/en/latest/all.xml) |
 
-## 🏗️ Arquitectura
+## Arquitectura
 
 ```text
 ├── backend/
@@ -38,10 +39,10 @@ Aplicación para armar y gestionar **pronósticos de carreras de Fórmula 1** en
 
 ### Fuentes de datos
 
-- **Jolpica (compatible Ergast)** → calendario, pilotos, equipos, resultados, pole y vuelta rápida.
-- **RSS2JSON** → noticias y actualizaciones de F1 (feed oficial).
+- **Jolpica (compatible Ergast)**: calendario, pilotos, equipos, resultados, pole y vuelta rápida.
+- **RSS2JSON**: noticias y actualizaciones de F1 (feed oficial).
 
-## 🚀 Puesta en marcha
+## Puesta en marcha
 
 ### 1. Crear la base de datos en Supabase
 
@@ -87,7 +88,7 @@ Iniciá la API:
 npm run start:dev
 ```
 
-Al arrancar, TypeORM crea las tablas (`DB_SYNC=true`) y se crea el usuario administrador si no existe.
+Al arrancar, TypeORM crea/actualiza las tablas (`DB_SYNC=true`) y se crea el usuario administrador si no existe.
 
 ### 3. Configurar el frontend
 
@@ -99,7 +100,7 @@ npm start
 
 La app queda disponible en `http://localhost:4200` y consume la API en `http://localhost:3000/api`.
 
-## ☁️ Deploy
+## Deploy
 
 La guía completa para publicar en Vercel (frontend + API) está en **[DEPLOY.md](DEPLOY.md)**.
 
@@ -110,12 +111,12 @@ Resumen:
 3. Actualizar `CORS_ORIGIN` del backend con la URL del frontend.
 4. Ejecutar `scripts/limpiar-datos-prueba.sql` y cambiar `ADMIN_PASSWORD` / `JWT_SECRET` antes de invitar gente.
 
-## 🗓️ Cargar datos de F1
+## Cargar datos de F1
 
 Los datos de F1 no vienen incluidos: hay que sincronizarlos una vez.
 
 1. Iniciá sesión con el usuario administrador (`admin@prode.local` / `Admin1234!` por defecto).
-2. Andá a **Admin → Admin** (`/admin/estadisticas`).
+2. Andá a **Admin → Estadísticas** (`/admin/estadisticas`).
 3. Elegí la temporada y usá:
    - **Sincronizar todo**: calendario + pilotos/equipos + resultados.
    - **Sincronizar calendario**: fechas y circuitos.
@@ -131,7 +132,7 @@ POST /api/f1/sync
 
 > Después de cada carrera, ejecutá **Sincronizar resultados** para actualizar posiciones, pole, vuelta rápida y ranking.
 
-## 🔌 Endpoints principales
+## Endpoints principales
 
 | Método | Ruta | Descripción |
 |--------|------|-------------|
@@ -150,18 +151,18 @@ POST /api/f1/sync
 | GET | `/api/usuarios` | Listar usuarios (admin) |
 | GET | `/api/usuarios/estadisticas` | Estadísticas (admin) |
 
-## 🧮 Sistema de puntaje
+## Sistema de puntaje
 
-Cada prode define sus reglas al crearse:
+Cada prode define sus reglas al crearse (quedan bloqueadas). Cada regla tiene:
 
-- Cantidad de posiciones a pronosticar (3 a 10).
-- Puntos por acertar cada posición (por defecto `[10, 6, 4, 3, 2, 1, 0, 0, 0, 0]`).
-- Puntos por pole position (por defecto `3`).
-- Puntos por vuelta rápida (por defecto `2`).
+- **Nombre** libre (lo que ve el jugador).
+- **Tipo de control**: selección de una lista, selección múltiple (checkboxes), ranking/orden, número, texto o Sí/No.
+- **Dato de F1** para corrección automática (ganador, pole, vuelta rápida, equipo ganador, clasificación final/top, podio, abandonos, posición de un piloto) o **corrección manual**.
+- **Puntos** por acierto (en ranking, puntos por cada posición acertada).
 
 El pronóstico se cierra al inicio de la clasificación (`fechaClasificacion`) o, si no hay dato, al inicio de la carrera. Una vez cerrado no se puede editar.
 
-## 🧪 Verificación
+## Verificación
 
 ```bash
 # Backend
@@ -175,6 +176,6 @@ npm run build
 npx ng test --watch=false
 ```
 
-## 🔮 Visión
+## Visión
 
 El proyecto está diseñado con una capa de datos abstracta que permite conectar nuevas fuentes por deporte. El objetivo a mediano plazo es soportar múltiples disciplinas (fútbol, tenis, etc.) reutilizando la lógica de prodes y puntaje.
