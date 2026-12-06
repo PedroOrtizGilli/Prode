@@ -126,6 +126,26 @@
                 </select>
               </div>
 
+              @if (regla.fuente === 'manual' && regla.tipo !== 'ranking' && regla.tipo !== 'si_no') {
+                <div class="campo campo-check">
+                  <label class="check-inline">
+                    <input
+                      type="checkbox"
+                      [checked]="!!regla.permiteMultipleCorrectas"
+                      (change)="setPermiteMultiple(regla.id, $any($event.target).checked)"
+                    />
+                    <span>Permitir más de una respuesta correcta</span>
+                  </label>
+                  <span class="pequeno suave">
+                    @if (regla.tipo === 'seleccion_multiple') {
+                      Puntúa por cantidad de aciertos (cada acierto suma puntos).
+                    } @else {
+                      El jugador responde una opción; acierta si coincide con cualquiera de las correctas.
+                    }
+                  </span>
+                </div>
+              }
+
               @if (regla.tipo === 'ranking') {
                 <div class="campo">
                   <label>Cantidad de posiciones</label>

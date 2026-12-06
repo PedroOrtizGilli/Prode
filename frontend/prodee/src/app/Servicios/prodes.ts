@@ -29,13 +29,15 @@ export interface ReglaPuntaje {
   puntos: number;
   posiciones?: number;
   pilotoId?: string;
+  /** Si la corrección manual acepta más de una respuesta correcta (no aplica a ranking ni si_no). */
+  permiteMultipleCorrectas?: boolean;
 }
 
 export interface ReglasProde {
   reglas: ReglaPuntaje[];
 }
 
-export type ValorRespuesta = string | number | boolean | string[] | null;
+export type ValorRespuesta = string | number | boolean | string[] | number[] | null;
 
 export interface RespuestaRegla {
   reglaId: string;

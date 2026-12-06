@@ -504,6 +504,25 @@ export class ProdesService {
         `La regla "${regla.nombre}" necesita un piloto`,
       );
     }
+
+    if (regla.permiteMultipleCorrectas !== undefined && typeof regla.permiteMultipleCorrectas !== 'boolean') {
+      throw new BadRequestException(
+        `La configuración de múltiples respuestas correctas de "${regla.nombre}" no es válida`,
+      );
+    }
+
+    if (regla.permiteMultipleCorrectas) {
+      if (fuente !== 'manual') {
+        throw new BadRequestException(
+          `Solo las reglas de corrección manual pueden permitir múltiples respuestas correctas ("${regla.nombre}")`,
+        );
+      }
+      if (tipo === 'ranking' || tipo === 'si_no') {
+        throw new BadRequestException(
+          `El tipo de control de "${regla.nombre}" no admite múltiples respuestas correctas`,
+        );
+      }
+    }
   }
 
   private async generarCodigo(): Promise<string> {

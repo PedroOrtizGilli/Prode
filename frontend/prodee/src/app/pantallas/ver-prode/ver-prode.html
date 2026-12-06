@@ -445,11 +445,22 @@
                           <label class="pregunta-nombre">{{ regla.nombre }}</label>
                           <span class="pequeno suave">{{ etiquetasTipo[regla.tipo] }} · {{ regla.puntos }} pts</span>
                         </div>
-                        @if (regla.tipo === 'seleccion') {
+                        @if (regla.tipo === 'seleccion' && !regla.permiteMultipleCorrectas) {
                           <select class="input" [value]="valorCorreccion(regla.id) ?? ''" (change)="setCorreccionTexto(regla, $event)">
                             <option value="">- Sin definir -</option>
                             @for (p of pilotos(); track p.id) { <option [value]="p.id" [selected]="valorCorreccion(regla.id) === p.id">{{ p.nombreCompleto }}</option> }
                           </select>
+                        }
+                        @if (regla.tipo === 'seleccion' && regla.permiteMultipleCorrectas) {
+                          <div class="checks-grid">
+                            @for (p of pilotos(); track p.id) {
+                              <label class="check-item">
+                                <input type="checkbox" [checked]="correccionContiene(regla, p.id)" (change)="toggleCorreccionMultiple(regla, p.id)" />
+                                <span>{{ p.nombreCompleto }}</span>
+                              </label>
+                            }
+                          </div>
+                          <p class="pequeno suave mt-1">Se aceptan varias respuestas correctas (el jugador acierta si eligió cualquiera).</p>
                         }
                         @if (regla.tipo === 'seleccion_multiple') {
                           <div class="checks-grid">
@@ -474,11 +485,19 @@
                             }
                           </div>
                         }
-                        @if (regla.tipo === 'numero') {
+                        @if (regla.tipo === 'numero' && !regla.permiteMultipleCorrectas) {
                           <input class="input" type="number" [value]="valorCorreccion(regla.id) ?? ''" (input)="setCorreccionTexto(regla, $event)" placeholder="Respuesta correcta (numero)" />
                         }
-                        @if (regla.tipo === 'texto') {
+                        @if (regla.tipo === 'numero' && regla.permiteMultipleCorrectas) {
+                          <input class="input" type="text" [value]="correccionListaTexto(regla.id)" (input)="setCorreccionListaTexto(regla, $event, 'numero')" placeholder="Ej: 1, 3, 5 (separados por coma)" />
+                          <p class="pequeno suave mt-1">Varias respuestas correctas posibles. Separalas con coma.</p>
+                        }
+                        @if (regla.tipo === 'texto' && !regla.permiteMultipleCorrectas) {
                           <input class="input" type="text" [value]="valorCorreccion(regla.id) ?? ''" (input)="setCorreccionTexto(regla, $event)" placeholder="Respuesta correcta" />
+                        }
+                        @if (regla.tipo === 'texto' && regla.permiteMultipleCorrectas) {
+                          <input class="input" type="text" [value]="correccionListaTexto(regla.id)" (input)="setCorreccionListaTexto(regla, $event, 'texto')" placeholder="Ej: Safety Car, SC (separados por coma)" />
+                          <p class="pequeno suave mt-1">Varias respuestas correctas posibles. Separalas con coma.</p>
                         }
                         @if (regla.tipo === 'si_no') {
                           <select class="input" [value]="valorCorreccion(regla.id) === null || valorCorreccion(regla.id) === undefined ? '' : '' + valorCorreccion(regla.id)" (change)="setCorreccionTexto(regla, $event)">

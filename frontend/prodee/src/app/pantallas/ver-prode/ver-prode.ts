@@ -211,12 +211,13 @@ export class VerProde implements OnInit {
 
   protected valorTop(reglaId: string, indice: number): string {
     const valor = this.respuestas()[reglaId];
-    return Array.isArray(valor) ? (valor[indice] ?? '') : '';
+    const todos = Array.isArray(valor) ? (valor as string[]) : [];
+    return (todos[indice] as string) ?? '';
   }
 
   protected opcionesTop(reglaId: string, indice: number): Piloto[] {
     const valor = this.respuestas()[reglaId];
-    const todos = Array.isArray(valor) ? valor : [];
+    const todos = Array.isArray(valor) ? (valor as string[]) : [];
     const usados = new Set(
       todos.filter(
         (id, posicion) => posicion !== indice && Boolean(id),
@@ -234,13 +235,13 @@ export class VerProde implements OnInit {
 
   protected estaSeleccionadoMultiple(reglaId: string, id: string): boolean {
     const valor = this.respuestas()[reglaId];
-    return Array.isArray(valor) && valor.includes(id);
+    return Array.isArray(valor) && (valor as string[]).includes(id);
   }
 
   protected toggleMultiple(reglaId: string, id: string): void {
     this.respuestas.update((actuales) => {
       const valor = actuales[reglaId];
-      const lista = Array.isArray(valor) ? [...valor] : [];
+      const lista: string[] = Array.isArray(valor) ? [...(valor as string[])] : [];
       const indice = lista.indexOf(id);
       if (indice >= 0) {
         lista.splice(indice, 1);
@@ -258,7 +259,7 @@ export class VerProde implements OnInit {
   ): void {
     this.respuestas.update((actuales) => {
       const valor = actuales[reglaId];
-      const copia = Array.isArray(valor) ? [...valor] : [];
+      const copia: string[] = Array.isArray(valor) ? [...(valor as string[])] : [];
       copia[indice] = pilotoId;
       return { ...actuales, [reglaId]: copia };
     });
@@ -302,14 +303,22 @@ export class VerProde implements OnInit {
         const mapa: Record<string, ValorRespuesta> = {};
         for (const r of corr?.respuestas ?? []) mapa[r.reglaId] = r.valor;
         for (const regla of this.reglasManuales()) {
-          if (!(regla.id in mapa)) mapa[regla.id] = this.valorInicial(regla, undefined);
+          if (!(regla.id in mapa)) {
+            mapa[regla.id] = (regla.permiteMultipleCorrectas && (regla.tipo === 'seleccion' || regla.tipo === 'numero' || regla.tipo === 'texto'))
+              ? []
+              : this.valorInicial(regla, undefined);
+          }
         }
         this.correccionManual.set(mapa);
         this.cargandoCorreccion.set(false);
       },
       error: () => {
         const mapa: Record<string, ValorRespuesta> = {};
-        for (const regla of this.reglasManuales()) mapa[regla.id] = this.valorInicial(regla, undefined);
+        for (const regla of this.reglasManuales()) {
+          mapa[regla.id] = (regla.permiteMultipleCorrectas && (regla.tipo === 'seleccion' || regla.tipo === 'numero' || regla.tipo === 'texto'))
+            ? []
+            : this.valorInicial(regla, undefined);
+        }
         this.correccionManual.set(mapa);
         this.cargandoCorreccion.set(false);
       },
@@ -348,7 +357,26 @@ export class VerProde implements OnInit {
 
   protected correccionContiene(regla: ReglaPuntaje, id: string): boolean {
     const v = this.valorCorreccion(regla.id);
-    return Array.isArray(v) && v.includes(id);
+    return Array.isArray(v) && (v as string[]).includes(id);
+  }
+
+  protected correccionListaTexto(reglaId: string): string {
+    const v = this.correccionManual()[reglaId];
+    if (Array.isArray(v)) return v.map((x) => String(x)).join(', ');
+    if (typeof v === 'string') return v;
+    if (typeof v === 'number') return String(v);
+    return '';
+  }
+
+  protected setCorreccionListaTexto(regla: ReglaPuntaje, evento: Event, tipo: 'numero' | 'texto'): void {
+    const raw = (evento.target as HTMLInputElement).value;
+    const partes = raw.split(',').map((s) => s.trim()).filter((s) => s !== '');
+    if (tipo === 'numero') {
+      const nums = partes.map((s) => Number(s)).filter((n) => Number.isFinite(n));
+      this.setCorreccion(regla, nums);
+    } else {
+      this.setCorreccion(regla, partes);
+    }
   }
 
   protected valorCorreccionTop(reglaId: string, indice: number): string {
@@ -426,12 +454,13 @@ export class VerProde implements OnInit {
           return;
         }
 
-        if (new Set(pilotos).size !== pilotos.length) {
+        const pilotosStr = pilotos as string[];
+        if (new Set(pilotosStr).size !== pilotosStr.length) {
           this.errorForm.set(`No repitas pilotos en "${regla.nombre}".`);
           return;
         }
 
-        respuestas.push({ reglaId: regla.id, valor: pilotos });
+        respuestas.push({ reglaId: regla.id, valor: pilotosStr });
         continue;
       }
 
@@ -445,12 +474,12 @@ export class VerProde implements OnInit {
       }
 
       if (regla.tipo === 'seleccion_multiple') {
-        const ids = Array.isArray(valor) ? valor.filter(Boolean) : [];
+        const ids = Array.isArray(valor) ? (valor as string[]).filter(Boolean) : [];
         if (new Set(ids).size !== ids.length) {
           this.errorForm.set(`No repitas opciones en "${regla.nombre}".`);
           return;
         }
-        respuestas.push({ reglaId: regla.id, valor: ids });
+        respuestas.push({ reglaId: regla.id, valor: ids as string[] });
         continue;
       }
 

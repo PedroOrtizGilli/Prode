@@ -100,6 +100,7 @@ export class CrearProde implements OnInit {
         tipo: 'seleccion',
         fuente: 'ganador',
         puntos: 5,
+        permiteMultipleCorrectas: false,
       },
     ]);
   }
@@ -110,6 +111,10 @@ export class CrearProde implements OnInit {
 
   protected setNombre(id: string, valor: string): void {
     this.actualizar(id, (regla) => ({ ...regla, nombre: valor }));
+  }
+
+  protected setPermiteMultiple(id: string, valor: boolean): void {
+    this.actualizar(id, (regla) => ({ ...regla, permiteMultipleCorrectas: valor }));
   }
 
   protected setTipo(id: string, tipo: TipoControl): void {
@@ -135,6 +140,9 @@ export class CrearProde implements OnInit {
           tipo,
           fuente,
           puntos: regla.puntos,
+          permiteMultipleCorrectas: (tipo === 'ranking' || tipo === 'si_no' || fuente !== 'manual')
+            ? false
+            : (regla.permiteMultipleCorrectas ?? false),
         };
 
         if (tipo === 'ranking') nueva.posiciones = regla.posiciones ?? 3;
@@ -163,6 +171,9 @@ export class CrearProde implements OnInit {
 
       if (fuente === 'posicion_piloto') {
         nueva.pilotoId = regla.pilotoId ?? this.pilotos()[0]?.id;
+      }
+      if (fuente !== 'manual') {
+        nueva.permiteMultipleCorrectas = false;
       } else {
         delete nueva.pilotoId;
       }

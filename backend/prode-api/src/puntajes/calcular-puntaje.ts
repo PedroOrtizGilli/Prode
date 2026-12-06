@@ -111,6 +111,21 @@ function evaluarSeleccion(
   real: ValorRespuesta,
 ): DetalleRegla {
   const pronosticado = comoTexto(valor);
+  // Si la corrección manual permite múltiples respuestas correctas, "real" puede ser string[].
+  if (regla.permiteMultipleCorrectas && Array.isArray(real)) {
+    const correctas = real.filter((v): v is string => typeof v === 'string' && v.trim() !== '');
+    const acerto = pronosticado !== null && correctas.includes(pronosticado);
+    return {
+      reglaId: regla.id,
+      nombre: regla.nombre,
+      tipo: regla.tipo,
+      valorPronosticado: pronosticado,
+      valorReal: correctas,
+      aciertos: acerto ? 1 : 0,
+      acerto,
+      puntos: acerto ? regla.puntos : 0,
+    };
+  }
   const realTexto = typeof real === 'string' ? real : null;
   const acerto = pronosticado !== null && realTexto !== null && pronosticado === realTexto;
 
@@ -133,15 +148,15 @@ function evaluarSeleccionMultiple(
 ): DetalleRegla {
   const pronosticado = comoLista(valor);
   const reales = comoLista(real);
-  const acerto = pronosticado.length > 0 && mismoConjunto(pronosticado, reales);
-
-  // Puntos parciales: por cada acierto correcto (está en ambos) se suma,
-  // pero se descuenta elegir de más no aplica; mantenemos simple: todo o nada
-  // para no sorprender. El creador define puntos por acierto total.
-  // Para "abandonos/podio" la comparación más justa es por elemento correcto.
   const setReal = new Set(reales);
   const aciertos = pronosticado.filter((id) => setReal.has(id)).length;
-  const exacto = acerto;
+  const exacto = pronosticado.length > 0 && mismoConjunto(pronosticado, reales);
+
+  // Si permite múltiples respuestas correctas (manual), puntúa por cantidad de aciertos.
+  // Si no, mantiene todo-o-nada.
+  const puntos = regla.permiteMultipleCorrectas
+    ? aciertos * regla.puntos
+    : (exacto ? regla.puntos : 0);
 
   return {
     reglaId: regla.id,
@@ -151,7 +166,7 @@ function evaluarSeleccionMultiple(
     valorReal: reales,
     aciertos,
     acerto: exacto,
-    puntos: exacto ? regla.puntos : 0,
+    puntos,
   };
 }
 
@@ -192,6 +207,22 @@ function evaluarNumero(
   real: ValorRespuesta,
 ): DetalleRegla {
   const pronosticado = comoNumero(valor);
+  if (regla.permiteMultipleCorrectas && Array.isArray(real)) {
+    const correctas = real
+      .map((v) => (typeof v === 'number' ? v : typeof v === 'string' && v.trim() !== '' ? Number(v) : NaN))
+      .filter((n) => Number.isFinite(n));
+    const acerto = pronosticado !== null && correctas.includes(pronosticado);
+    return {
+      reglaId: regla.id,
+      nombre: regla.nombre,
+      tipo: regla.tipo,
+      valorPronosticado: pronosticado,
+      valorReal: correctas,
+      aciertos: acerto ? 1 : 0,
+      acerto,
+      puntos: acerto ? regla.puntos : 0,
+    };
+  }
   const realNum = typeof real === 'number' && Number.isFinite(real) ? real : null;
   const acerto =
     pronosticado !== null &&
@@ -203,7 +234,7 @@ function evaluarNumero(
     reglaId: regla.id,
     nombre: regla.nombre,
     tipo: regla.tipo,
-    valorPronosticado: pronosticado !== null && Number.isInteger(pronosticado) ? pronosticado : pronosticado,
+    valorPronosticado: pronosticado,
     valorReal: realNum,
     aciertos: acerto ? 1 : 0,
     acerto,
@@ -217,6 +248,21 @@ function evaluarTexto(
   real: ValorRespuesta,
 ): DetalleRegla {
   const pronosticado = comoTexto(valor);
+  if (regla.permiteMultipleCorrectas && Array.isArray(real)) {
+    const correctas = real.filter((v): v is string => typeof v === 'string' && v.trim() !== '');
+    const pronNorm = pronosticado?.trim().toLowerCase() ?? null;
+    const acerto = pronNorm !== null && correctas.some((c) => c.trim().toLowerCase() === pronNorm);
+    return {
+      reglaId: regla.id,
+      nombre: regla.nombre,
+      tipo: regla.tipo,
+      valorPronosticado: pronosticado,
+      valorReal: correctas,
+      aciertos: acerto ? 1 : 0,
+      acerto,
+      puntos: acerto ? regla.puntos : 0,
+    };
+  }
   const realTexto = comoTexto(real);
   // Texto solo se autocorrige si hay un valor real (fuente manual => null).
   const acerto =
