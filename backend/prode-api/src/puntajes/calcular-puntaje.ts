@@ -1,4 +1,4 @@
-import type {
+﻿import type {
   DesglosePuntaje,
   DetalleRegla,
   ReglaPuntaje,
@@ -261,8 +261,9 @@ function evaluarRegla(
   regla: ReglaPuntaje,
   valor: ValorRespuesta | undefined,
   resultado: DatosResultado,
+  correccionManual?: ValorRespuesta,
 ): DetalleRegla {
-  const real = valorReal(regla, resultado);
+  const real = correccionManual !== undefined ? correccionManual : valorReal(regla, resultado);
 
   if (respuestaVacia(valor)) {
     return {
@@ -305,8 +306,8 @@ function evaluarRegla(
 }
 
 /**
- * Calcula el puntaje de un pronóstico contra el resultado real de una carrera.
- * Función pura para poder testearla sin base de datos.
+ * Calcula el puntaje de un pronostico contra el resultado real de una carrera.
+ * Funcion pura para poder testearla sin base de datos.
  */
 export function calcularPuntaje(
   respuestas:
@@ -316,12 +317,17 @@ export function calcularPuntaje(
     | undefined,
   resultado: DatosResultado,
   reglas: ReglasProde | null | undefined,
+  correccionesManuales?:
+    | RespuestaRegla[]
+    | Record<string, ValorRespuesta>
+    | null,
 ): DesglosePuntaje {
   const listaReglas = Array.isArray(reglas?.reglas) ? reglas.reglas : [];
   const mapa = normalizarRespuestas(respuestas);
+  const mapaCorrecciones = normalizarRespuestas(correccionesManuales ?? null);
 
   const detalles = listaReglas.map((regla) =>
-    evaluarRegla(regla, mapa.get(regla.id), resultado),
+    evaluarRegla(regla, mapa.get(regla.id), resultado, mapaCorrecciones.has(regla.id) ? mapaCorrecciones.get(regla.id) : undefined),
   );
 
   return {

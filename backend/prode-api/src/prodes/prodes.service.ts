@@ -13,6 +13,7 @@ import { ProdeMiembro } from '../entities/prode-miembro.entity';
 import { Prode } from '../entities/prode.entity';
 import { Pronostico } from '../entities/pronostico.entity';
 import { Usuario } from '../entities/usuario.entity';
+import { CorreccionManualProde } from '../entities/correccion-manual-prode.entity';
 import { PuntajesService } from '../puntajes/puntajes.service';
 import { CrearProdeDto } from './dto/crear-prode.dto';
 
@@ -29,6 +30,8 @@ export class ProdesService {
     private readonly pronosticos: Repository<Pronostico>,
     @InjectRepository(Carrera)
     private readonly carreras: Repository<Carrera>,
+    @InjectRepository(CorreccionManualProde)
+    private readonly correcciones: Repository<CorreccionManualProde>,
     private readonly puntajes: PuntajesService,
   ) {}
 
@@ -289,6 +292,79 @@ export class ProdesService {
 
     await this.prodes.remove(prode);
     return { eliminado: true };
+  }
+
+  async obtenerCorreccionManual(prodeId: string, carreraId: string, usuario: Usuario) {
+    const prode = await this.prodes.findOneBy({ id: prodeId });
+    if (!prode) throw new NotFoundException('Prode no encontrado');
+    const esAdmin = usuario.rol === 'administrador';
+    if (!esAdmin) {
+      await this.asegurarMiembro(prodeId, usuario.id);
+    }
+    const correccion = await this.correcciones.findOne({ where: { prodeId, carreraId } });
+    return correccion ?? null;
+  }
+
+  async guardarCorreccionManual(
+    prodeId: string,
+    carreraId: string,
+    usuario: Usuario,
+    respuestas: { reglaId: string; valor: any }[],
+  ) {
+    const prode = await this.prodes.findOneBy({ id: prodeId });
+    if (!prode) throw new NotFoundException('Prode no encontrado');
+
+    const esCreador = prode.creadorId === usuario.id;
+    const esAdmin = usuario.rol === 'administrador';
+    if (!esCreador && !esAdmin) {
+      // permitir tambien si es miembro? no: solo creador o admin
+      // pero si no es miembro ni admin, denegar
+      const membresia = await this.miembros.findOneBy({ prodeId, usuarioId: usuario.id });
+      if (!membresia || (membresia.rol !== 'creador' && !esAdmin)) {
+        throw new ForbiddenException('Solo el creador del prode o un administrador puede cargar la correccion manual');
+      }
+    }
+
+    const carrera = await this.carreras.findOneBy({ id: carreraId, temporada: prode.temporada });
+    if (!carrera) throw new NotFoundException('Carrera no encontrada para este prode');
+
+    const lista = Array.isArray(respuestas) ? respuestas : [];
+    const reglaIds = new Set((prode.reglas?.reglas ?? []).map((r: any) => r.id));
+    const limpias = lista
+      .filter((r) => r && typeof r === 'object' && typeof r.reglaId === 'string' && reglaIds.has(r.reglaId))
+      .map((r) => ({ reglaId: r.reglaId, valor: r.valor ?? null }));
+
+    const existente = await this.correcciones.findOne({ where: { prodeId, carreraId } });
+    if (existente) {
+      existente.respuestas = limpias as any;
+      await this.correcciones.save(existente);
+    } else {
+      await this.correcciones.save(this.correcciones.create({
+        prodeId,
+        carreraId,
+        respuestas: limpias as any,
+      }));
+    }
+
+    // Recalcular pronosticos de esta carrera para este prode
+    const pronosticos = await this.pronosticos.find({ where: { prodeId, carreraId } });
+    const resultado = (await this.carreras.findOne({ where: { id: carreraId }, relations: { resultado: true } }))?.resultado ?? {
+      polePilotoId: null,
+      vueltaRapidaPilotoId: null,
+      clasificacion: [] as string[],
+      abandonos: [] as string[],
+      equipoGanadorId: null,
+    } as any;
+
+    for (const pronostico of pronosticos) {
+      const desglose = this.puntajes.calcular(pronostico.respuestas, resultado, prode.reglas, limpias as any);
+      pronostico.puntos = desglose.total;
+      pronostico.desglose = desglose;
+    }
+    if (pronosticos.length) await this.pronosticos.save(pronosticos);
+
+    const guardada = await this.correcciones.findOne({ where: { prodeId, carreraId } });
+    return { correccion: guardada, pronosticosActualizados: pronosticos.length };
   }
 
   async recalcular(prodeId: string, usuarioId: string) {

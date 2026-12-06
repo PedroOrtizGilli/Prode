@@ -424,7 +424,81 @@
             } @else {
               <div class="card vacio">Seleccioná una carrera para empezar.</div>
             }
-          </section>
+
+            @if (puedeCorregir() && carreraSel() && reglasManuales().length > 0) {
+              <div class="card mt-2">
+                <div class="fila entre">
+                  <div>
+                    <h3 class="panel-titulo mt-0">Correccion manual del prode</h3>
+                    <p class="suave pequeno">Carga las respuestas correctas de las reglas manuales para esta carrera. Esto recalcula los puntos del prode.</p>
+                  </div>
+                </div>
+                @if (mensajeCorreccion()) { <div class="alerta alerta-exito mt-2">{{ mensajeCorreccion() }}</div> }
+                @if (errorCorreccion()) { <div class="alerta alerta-error mt-2">{{ errorCorreccion() }}</div> }
+                @if (reglasManuales().length === 0) {
+                  <p class="suave pequeno mt-2">Este prode no tiene reglas con correccion manual.</p>
+                } @else {
+                  <div class="pronostico-form mt-2">
+                    @for (regla of reglasManuales(); track regla.id) {
+                      <div class="pregunta">
+                        <div class="pregunta-header">
+                          <label class="pregunta-nombre">{{ regla.nombre }}</label>
+                          <span class="pequeno suave">{{ etiquetasTipo[regla.tipo] }} · {{ regla.puntos }} pts</span>
+                        </div>
+                        @if (regla.tipo === 'seleccion') {
+                          <select class="input" [value]="valorCorreccion(regla.id) ?? ''" (change)="setCorreccionTexto(regla, $event)">
+                            <option value="">- Sin definir -</option>
+                            @for (p of pilotos(); track p.id) { <option [value]="p.id" [selected]="valorCorreccion(regla.id) === p.id">{{ p.nombreCompleto }}</option> }
+                          </select>
+                        }
+                        @if (regla.tipo === 'seleccion_multiple') {
+                          <div class="checks-grid">
+                            @for (p of pilotos(); track p.id) {
+                              <label class="check-item">
+                                <input type="checkbox" [checked]="correccionContiene(regla, p.id)" (change)="toggleCorreccionMultiple(regla, p.id)" />
+                                <span>{{ p.nombreCompleto }}</span>
+                              </label>
+                            }
+                          </div>
+                        }
+                        @if (regla.tipo === 'ranking') {
+                          <div class="ranking-inputs">
+                            @for (pos of [].constructor(regla.posiciones ?? 0); track $index) {
+                              <div class="ranking-row">
+                                <span class="ranking-pos">{{ $index + 1 }}</span>
+                                <select class="input" [value]="valorCorreccionTop(regla.id, $index)" (change)="setCorreccionTop(regla, $index, $event)">
+                                  <option value="">- Elegir piloto -</option>
+                                  @for (p of opcionesCorreccionTop(regla.id, $index); track p.id) { <option [value]="p.id" [selected]="valorCorreccionTop(regla.id, $index) === p.id">{{ p.nombreCompleto }}</option> }
+                                </select>
+                              </div>
+                            }
+                          </div>
+                        }
+                        @if (regla.tipo === 'numero') {
+                          <input class="input" type="number" [value]="valorCorreccion(regla.id) ?? ''" (input)="setCorreccionTexto(regla, $event)" placeholder="Respuesta correcta (numero)" />
+                        }
+                        @if (regla.tipo === 'texto') {
+                          <input class="input" type="text" [value]="valorCorreccion(regla.id) ?? ''" (input)="setCorreccionTexto(regla, $event)" placeholder="Respuesta correcta" />
+                        }
+                        @if (regla.tipo === 'si_no') {
+                          <select class="input" [value]="valorCorreccion(regla.id) === null || valorCorreccion(regla.id) === undefined ? '' : '' + valorCorreccion(regla.id)" (change)="setCorreccionTexto(regla, $event)">
+                            <option value="">- Sin definir -</option>
+                            <option value="true" [selected]="valorCorreccion(regla.id) === true">Si</option>
+                            <option value="false" [selected]="valorCorreccion(regla.id) === false">No</option>
+                          </select>
+                        }
+                      </div>
+                    }
+                  </div>
+                  <div class="fila entre mt-2">
+                    <span class="suave pequeno">Visible para el creador del prode y el administrador.</span>
+                    <button class="btn btn-primario" type="button" [disabled]="guardandoCorreccion() || cargandoCorreccion()" (click)="guardarCorreccionManual()">
+                      {{ guardandoCorreccion() ? 'Guardando...' : 'Guardar correccion manual' }}
+                    </button>
+                  </div>
+                }
+              </div>
+            }          </section>
         </div>
       }
 

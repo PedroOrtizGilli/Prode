@@ -149,6 +149,14 @@ export interface CrearProdePayload {
   reglas: ReglasProde;
 }
 
+export interface CorreccionManual {
+  id: string;
+  prodeId: string;
+  carreraId: string;
+  respuestas: RespuestaRegla[];
+  actualizadoEn: string;
+}
+
 export interface GuardarPronosticoPayload {
   respuestas: RespuestaRegla[];
 }
@@ -260,6 +268,19 @@ export class Prodes {
     return this.http.post<{ actualizados: number }>(
       `${API_URL}/prodes/${id}/recalcular`,
       {},
+    );
+  }
+
+  obtenerCorreccionManual(prodeId: string, carreraId: string) {
+    return this.http.get<CorreccionManual | null>(
+      `${API_URL}/prodes/${prodeId}/correcciones/${carreraId}`,
+    );
+  }
+
+  guardarCorreccionManual(prodeId: string, carreraId: string, respuestas: RespuestaRegla[]) {
+    return this.http.put<{ correccion: CorreccionManual; pronosticosActualizados: number }>(
+      `${API_URL}/prodes/${prodeId}/correcciones/${carreraId}`,
+      { respuestas },
     );
   }
 

@@ -6,6 +6,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
@@ -13,6 +14,7 @@ import { CurrentUser } from '../common/decorators/current-user.decorator';
 import type { Usuario } from '../entities/usuario.entity';
 import { CrearProdeDto } from './dto/crear-prode.dto';
 import { UnirseProdeDto } from './dto/unirse-prode.dto';
+import { GuardarCorreccionManualDto } from './dto/guardar-correccion-manual.dto';
 import { ProdesService } from './prodes.service';
 
 @Controller('prodes')
@@ -65,6 +67,25 @@ export class ProdesController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.prodes.carrerasDe(id, usuario.id);
+  }
+
+  @Get(':id/correcciones/:carreraId')
+  obtenerCorreccion(
+    @CurrentUser() usuario: Usuario,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('carreraId', ParseUUIDPipe) carreraId: string,
+  ) {
+    return this.prodes.obtenerCorreccionManual(id, carreraId, usuario);
+  }
+
+  @Put(':id/correcciones/:carreraId')
+  guardarCorreccion(
+    @CurrentUser() usuario: Usuario,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('carreraId', ParseUUIDPipe) carreraId: string,
+    @Body() dto: GuardarCorreccionManualDto,
+  ) {
+    return this.prodes.guardarCorreccionManual(id, carreraId, usuario, dto.respuestas);
   }
 
   @Post(':id/recalcular')

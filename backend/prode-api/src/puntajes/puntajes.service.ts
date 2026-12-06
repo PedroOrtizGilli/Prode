@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+﻿import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import type {
@@ -10,6 +10,7 @@ import type {
 import { Pronostico } from '../entities/pronostico.entity';
 import { Prode } from '../entities/prode.entity';
 import { ResultadoCarrera } from '../entities/resultado-carrera.entity';
+import { CorreccionManualProde } from '../entities/correccion-manual-prode.entity';
 import { calcularPuntaje } from './calcular-puntaje';
 
 @Injectable()
@@ -21,6 +22,8 @@ export class PuntajesService {
     private readonly resultados: Repository<ResultadoCarrera>,
     @InjectRepository(Prode)
     private readonly prodes: Repository<Prode>,
+    @InjectRepository(CorreccionManualProde)
+    private readonly correcciones: Repository<CorreccionManualProde>,
   ) {}
 
   calcular(
@@ -29,15 +32,22 @@ export class PuntajesService {
       | Record<string, ValorRespuesta>
       | null
       | undefined,
-    resultado: ResultadoCarrera,
+    resultado: ResultadoCarrera | { polePilotoId: string | null; vueltaRapidaPilotoId: string | null; clasificacion: string[]; abandonos?: string[]; equipoGanadorId?: string | null },
     reglas: ReglasProde,
+    correccionesManuales?: RespuestaRegla[] | null,
   ): DesglosePuntaje {
-    return calcularPuntaje(respuestas, resultado, reglas);
+    return calcularPuntaje(respuestas, resultado as any, reglas, correccionesManuales ?? null);
   }
 
   async recalcularCarrera(carreraId: string): Promise<number> {
     const resultado = await this.resultados.findOneBy({ carreraId });
-    if (!resultado) return 0;
+    const resultadoBase = resultado ?? {
+      polePilotoId: null,
+      vueltaRapidaPilotoId: null,
+      clasificacion: [] as string[],
+      abandonos: [] as string[],
+      equipoGanadorId: null,
+    };
 
     const pronosticos = await this.pronosticos.find({
       where: { carreraId },
@@ -46,11 +56,15 @@ export class PuntajesService {
 
     if (!pronosticos.length) return 0;
 
+    const correcciones = await this.correcciones.find({ where: { carreraId } });
+    const porProde = new Map(correcciones.map((c) => [c.prodeId, c.respuestas ?? []]));
+
     for (const pronostico of pronosticos) {
       const desglose = this.calcular(
         pronostico.respuestas,
-        resultado,
+        resultadoBase,
         pronostico.prode.reglas,
+        porProde.get(pronostico.prodeId) ?? null,
       );
       pronostico.puntos = desglose.total;
       pronostico.desglose = desglose;
@@ -69,15 +83,27 @@ export class PuntajesService {
       relations: { carrera: { resultado: true } },
     });
 
+    const correcciones = await this.correcciones.find({ where: { prodeId } });
+    const porCarrera = new Map(correcciones.map((c) => [c.carreraId, c.respuestas ?? []]));
+
     let actualizados = 0;
     for (const pronostico of pronosticos) {
-      const resultado = pronostico.carrera?.resultado;
-      if (!resultado) continue;
+      const resultado = pronostico.carrera?.resultado ?? {
+        polePilotoId: null,
+        vueltaRapidaPilotoId: null,
+        clasificacion: [] as string[],
+        abandonos: [] as string[],
+        equipoGanadorId: null,
+      };
+      const correccion = porCarrera.get(pronostico.carreraId) ?? null;
+      // Si no hay resultado real ni correccion manual, no tiene sentido puntuar.
+      if (!pronostico.carrera?.resultado && !correccion) continue;
 
       const desglose = this.calcular(
         pronostico.respuestas,
         resultado,
         prode.reglas,
+        correccion,
       );
       pronostico.puntos = desglose.total;
       pronostico.desglose = desglose;

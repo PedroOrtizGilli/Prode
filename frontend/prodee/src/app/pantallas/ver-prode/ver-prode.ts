@@ -66,8 +66,26 @@ export class VerProde implements OnInit {
   protected readonly carreraSel = signal<CarreraProde | null>(null);
   protected readonly respuestas = signal<Record<string, ValorRespuesta>>({});
 
+  // Corrección manual (solo creador/admin).
+  protected readonly correccionManual = signal<Record<string, ValorRespuesta>>({});
+  protected readonly cargandoCorreccion = signal(false);
+  protected readonly guardandoCorreccion = signal(false);
+  protected readonly mensajeCorreccion = signal<string | null>(null);
+  protected readonly errorCorreccion = signal<string | null>(null);
+
   protected readonly esCreador = computed(
     () => this.prode()?.miRol === 'creador',
+  );
+
+  protected readonly puedeCorregir = computed(() => {
+    const p = this.prode();
+    const u = this.auth.usuario();
+    if (!p || !u) return false;
+    return p.creador.id === u.id || u.rol === 'administrador' || p.miRol === 'creador';
+  });
+
+  protected readonly reglasManuales = computed(() =>
+    this.reglas().filter((r) => r.fuente === 'manual'),
   );
 
   protected readonly reglas = computed<ReglaPuntaje[]>(() => {
@@ -155,6 +173,9 @@ export class VerProde implements OnInit {
     this.pronosticosGrupo.set([]);
     if (limpiarMensaje) this.mensaje.set(null);
     this.errorForm.set(null);
+    this.mensajeCorreccion.set(null);
+    this.errorCorreccion.set(null);
+    this.cargarCorreccionManual(carrera);
 
     const existentes = new Map(
       (carrera.miPronostico?.respuestas ?? []).map((respuesta) => [
@@ -269,6 +290,118 @@ export class VerProde implements OnInit {
 
   protected usaEquipos(regla: ReglaPuntaje): boolean {
     return this.fuenteDef(regla)?.usaEquipos === true;
+  }
+
+  private cargarCorreccionManual(carrera: CarreraProde): void {
+    const prode = this.prode();
+    if (!prode || !this.puedeCorregir()) return;
+    this.cargandoCorreccion.set(true);
+    this.correccionManual.set({});
+    this.prodesSvc.obtenerCorreccionManual(prode.id, carrera.id).subscribe({
+      next: (corr) => {
+        const mapa: Record<string, ValorRespuesta> = {};
+        for (const r of corr?.respuestas ?? []) mapa[r.reglaId] = r.valor;
+        for (const regla of this.reglasManuales()) {
+          if (!(regla.id in mapa)) mapa[regla.id] = this.valorInicial(regla, undefined);
+        }
+        this.correccionManual.set(mapa);
+        this.cargandoCorreccion.set(false);
+      },
+      error: () => {
+        const mapa: Record<string, ValorRespuesta> = {};
+        for (const regla of this.reglasManuales()) mapa[regla.id] = this.valorInicial(regla, undefined);
+        this.correccionManual.set(mapa);
+        this.cargandoCorreccion.set(false);
+      },
+    });
+  }
+
+  protected valorCorreccion(reglaId: string): ValorRespuesta {
+    return this.correccionManual()[reglaId] ?? null;
+  }
+
+  protected setCorreccion(regla: ReglaPuntaje, valor: ValorRespuesta): void {
+    this.correccionManual.update((a) => ({ ...a, [regla.id]: valor }));
+  }
+
+  protected setCorreccionTexto(regla: ReglaPuntaje, evento: Event): void {
+    const valor = (evento.target as HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement).value;
+    if (regla.tipo === 'numero') {
+      const n = Number(valor);
+      this.setCorreccion(regla, valor === '' ? null : (Number.isFinite(n) ? n : null));
+      return;
+    }
+    if (regla.tipo === 'si_no') {
+      if (valor === '') this.setCorreccion(regla, null);
+      else this.setCorreccion(regla, valor === 'true');
+      return;
+    }
+    this.setCorreccion(regla, valor || null);
+  }
+
+  protected toggleCorreccionMultiple(regla: ReglaPuntaje, id: string): void {
+    const actual = Array.isArray(this.valorCorreccion(regla.id)) ? [...(this.valorCorreccion(regla.id) as string[])] : [];
+    const idx = actual.indexOf(id);
+    if (idx >= 0) actual.splice(idx, 1); else actual.push(id);
+    this.setCorreccion(regla, actual);
+  }
+
+  protected correccionContiene(regla: ReglaPuntaje, id: string): boolean {
+    const v = this.valorCorreccion(regla.id);
+    return Array.isArray(v) && v.includes(id);
+  }
+
+  protected valorCorreccionTop(reglaId: string, indice: number): string {
+    const v = this.correccionManual()[reglaId];
+    return Array.isArray(v) ? ((v[indice] as string) ?? '') : '';
+  }
+
+  protected setCorreccionTop(regla: ReglaPuntaje, indice: number, evento: Event): void {
+    const id = (evento.target as HTMLSelectElement).value;
+    const actual = Array.isArray(this.valorCorreccion(regla.id)) ? [...(this.valorCorreccion(regla.id) as string[])] : [];
+    while (actual.length < (regla.posiciones ?? 0)) actual.push('');
+    actual[indice] = id;
+    this.setCorreccion(regla, actual);
+  }
+
+  protected opcionesCorreccionTop(reglaId: string, indice: number): Piloto[] {
+    const valor = this.correccionManual()[reglaId];
+    const todos = Array.isArray(valor) ? valor : [];
+    const usados = new Set(todos.filter((id, pos) => pos !== indice && Boolean(id)) as string[]);
+    const actual = todos[indice];
+    return this.pilotos().filter((piloto) => piloto.id === actual || !usados.has(piloto.id));
+  }
+
+  protected guardarCorreccionManual(): void {
+    const prode = this.prode();
+    const carrera = this.carreraSel();
+    if (!prode || !carrera) return;
+    this.guardandoCorreccion.set(true);
+    this.mensajeCorreccion.set(null);
+    this.errorCorreccion.set(null);
+    const respuestas: RespuestaRegla[] = this.reglasManuales().map((regla) => ({
+      reglaId: regla.id,
+      valor: this.valorCorreccion(regla.id) ?? null,
+    }));
+    this.prodesSvc.guardarCorreccionManual(prode.id, carrera.id, respuestas).subscribe({
+      next: (res) => {
+        this.guardandoCorreccion.set(false);
+        this.mensajeCorreccion.set('Corrección manual guardada. Pronósticos recalculados: ' + res.pronosticosActualizados + '.');
+        this.prodesSvc.detalle(prode.id).subscribe({ next: (d) => this.prode.set(d) });
+        this.prodesSvc.ranking(prode.id).subscribe({ next: (r) => this.ranking.set(r) });
+        this.prodesSvc.carreras(prode.id).subscribe({
+          next: (cs) => {
+            this.carreras.set(cs);
+            const actualizada = cs.find((c) => c.id === carrera.id);
+            if (actualizada) this.carreraSel.set(actualizada);
+          },
+        });
+      },
+      error: (err) => {
+        this.guardandoCorreccion.set(false);
+        this.errorCorreccion.set(mensajeError(err));
+      },
+    });
   }
 
   protected guardar(): void {
