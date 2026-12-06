@@ -6,11 +6,13 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
   UseGuards,
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { AdminGuard } from '../common/guards/admin.guard';
+import { GuardarResultadoDto } from './dto/guardar-resultado.dto';
 import { SincronizarF1Dto } from './dto/sincronizar-f1.dto';
 import { F1Service } from './f1.service';
 
@@ -47,6 +49,15 @@ export class F1Controller {
   @Get('carreras/:id/resultado')
   resultado(@Param('id', ParseUUIDPipe) id: string) {
     return this.f1.resultado(id);
+  }
+
+  @Put('carreras/:id/resultado')
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  guardarResultado(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: GuardarResultadoDto,
+  ) {
+    return this.f1.guardarResultado(id, dto);
   }
 
   @Post('sync')

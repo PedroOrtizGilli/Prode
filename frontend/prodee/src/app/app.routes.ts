@@ -71,6 +71,14 @@ export const routes: Routes = [
     canActivate: [authGuard, adminGuard],
   },
   {
+    path: 'admin/resultados',
+    loadComponent: () =>
+      import('./pantallas/admin/resultados/resultados').then(
+        (m) => m.AdminResultados,
+      ),
+    canActivate: [authGuard, adminGuard],
+  },
+  {
     path: 'admin/estadisticas',
     loadComponent: () =>
       import('./pantallas/admin/estadisticas/estadisticas').then(

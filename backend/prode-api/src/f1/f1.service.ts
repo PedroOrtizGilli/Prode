@@ -167,6 +167,66 @@ export class F1Service {
     return resultado;
   }
 
+  async guardarResultado(
+    carreraId: string,
+    datos: {
+      polePilotoId?: string | null;
+      vueltaRapidaPilotoId?: string | null;
+      equipoGanadorId?: string | null;
+      abandonos?: string[];
+      clasificacion?: string[];
+    },
+  ) {
+    const carrera = await this.carreras.findOneBy({ id: carreraId });
+    if (!carrera) throw new NotFoundException('Carrera no encontrada');
+
+    const actual = await this.resultados.findOneBy({ carreraId });
+
+    const clasificacion = Array.isArray(datos.clasificacion)
+      ? datos.clasificacion.filter((id) => typeof id === 'string' && id.trim() !== '')
+      : (actual?.clasificacion ?? []);
+    const abandonos = Array.isArray(datos.abandonos)
+      ? [...new Set(datos.abandonos.filter((id) => typeof id === 'string' && id.trim() !== ''))]
+      : (actual?.abandonos ?? []);
+
+    const normalizarId = (valor: unknown): string | null => {
+      if (typeof valor !== 'string') return null;
+      const limpio = valor.trim();
+      return limpio || null;
+    };
+
+    await this.resultados.upsert(
+      {
+        carreraId,
+        polePilotoId:
+          datos.polePilotoId !== undefined
+            ? normalizarId(datos.polePilotoId)
+            : (actual?.polePilotoId ?? null),
+        vueltaRapidaPilotoId:
+          datos.vueltaRapidaPilotoId !== undefined
+            ? normalizarId(datos.vueltaRapidaPilotoId)
+            : (actual?.vueltaRapidaPilotoId ?? null),
+        equipoGanadorId:
+          datos.equipoGanadorId !== undefined
+            ? normalizarId(datos.equipoGanadorId)
+            : (actual?.equipoGanadorId ?? null),
+        abandonos,
+        clasificacion,
+      },
+      ['carreraId'],
+    );
+
+    await this.carreras.update(carreraId, {
+      tieneResultados: true,
+      estado: 'finalizada',
+    });
+
+    const actualizados = await this.puntajes.recalcularCarrera(carreraId);
+    const resultado = await this.resultados.findOneBy({ carreraId });
+
+    return { resultado, pronosticosActualizados: actualizados };
+  }
+
   async sincronizarCalendario(temporada: number) {
     const data = await this.jolpica.get<JolpicaRaceTable>(
       `/${temporada}.json?limit=100`,

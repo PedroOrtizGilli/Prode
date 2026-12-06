@@ -41,8 +41,18 @@ export interface ResultadoCarrera {
   carreraId: string;
   polePilotoId: string | null;
   vueltaRapidaPilotoId: string | null;
+  equipoGanadorId: string | null;
+  abandonos: string[];
   clasificacion: string[];
   actualizadoEn: string;
+}
+
+export interface GuardarResultadoPayload {
+  polePilotoId?: string | null;
+  vueltaRapidaPilotoId?: string | null;
+  equipoGanadorId?: string | null;
+  abandonos?: string[];
+  clasificacion?: string[];
 }
 
 export interface ResumenSincronizacion {
@@ -85,6 +95,13 @@ export class F1 {
   resultado(id: string) {
     return this.http.get<ResultadoCarrera | null>(
       `${API_URL}/f1/carreras/${id}/resultado`,
+    );
+  }
+
+  guardarResultado(id: string, payload: GuardarResultadoPayload) {
+    return this.http.put<{ resultado: ResultadoCarrera; pronosticosActualizados: number }>(
+      `${API_URL}/f1/carreras/${id}/resultado`,
+      payload,
     );
   }
 

@@ -1,0 +1,130 @@
+<section class="admin-page contenedor">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Administración</p>
+      <h1>Resultados de carreras</h1>
+      <p class="sub">Cargá o corregí manualmente el resultado de una carrera y recalculá los puntajes.</p>
+    </div>
+    <div class="header-actions">
+      <a routerLink="/admin/estadisticas" class="btn btn-secundario">Volver a admin</a>
+    </div>
+  </header>
+
+  <div class="toolbar card">
+    <label class="campo">
+      <span>Temporada</span>
+      <input type="number" [ngModel]="temporada()" (ngModelChange)="cambiarTemporada($event)" min="1950" max="2100" />
+    </label>
+    <button type="button" class="btn btn-secundario" (click)="cargar()">Recargar</button>
+  </div>
+
+  @if (error()) {
+    <div class="alerta alerta-error">{{ error() }}</div>
+  }
+  @if (mensaje()) {
+    <div class="alerta alerta-ok">{{ mensaje() }}</div>
+  }
+
+  <div class="layout">
+    <aside class="card lista">
+      <h2 class="panel-titulo">Carreras</h2>
+      @if (cargando() && !carreras().length) {
+        <p class="suave">Cargando...</p>
+      } @else {
+        <div class="carreras-scroll">
+          @for (carrera of carreras(); track carrera.id) {
+            <button
+              type="button"
+              class="carrera-item"
+              [class.activa]="carreraSel()?.id === carrera.id"
+              (click)="seleccionar(carrera)"
+            >
+              <span class="ronda">R{{ carrera.ronda }}</span>
+              <span class="info">
+                <strong>{{ carrera.nombre }}</strong>
+                <small>{{ carrera.fechaCarrera | date:'d MMM yyyy':'':'es-AR' }}</small>
+              </span>
+              <span class="chip chip-{{ carrera.estado }}">{{ carrera.estado }}</span>
+              @if (carrera.tieneResultados) {
+                <span class="badge-ok">con resultado</span>
+              }
+            </button>
+          }
+        </div>
+      }
+    </aside>
+
+    <div class="card editor">
+      @if (!carreraSel()) {
+        <p class="suave">Seleccioná una carrera para cargar o corregir su resultado.</p>
+      } @else {
+        <h2 class="panel-titulo">{{ carreraSel()!.nombre }}</h2>
+        <p class="suave pequeno">Ronda {{ carreraSel()!.ronda }} · {{ carreraSel()!.circuito }}</p>
+
+        <div class="grid-form">
+          <label class="campo">
+            <span>Pole position</span>
+            <select [ngModel]="polePilotoId()" (ngModelChange)="polePilotoId.set($event)">
+              <option value="">— Sin dato —</option>
+              @for (p of pilotos(); track p.id) {
+                <option [value]="p.id">{{ p.nombreCompleto }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="campo">
+            <span>Vuelta rápida</span>
+            <select [ngModel]="vueltaRapidaPilotoId()" (ngModelChange)="vueltaRapidaPilotoId.set($event)">
+              <option value="">— Sin dato —</option>
+              @for (p of pilotos(); track p.id) {
+                <option [value]="p.id">{{ p.nombreCompleto }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="campo">
+            <span>Equipo ganador</span>
+            <select [ngModel]="equipoGanadorId()" (ngModelChange)="equipoGanadorId.set($event)">
+              <option value="">— Sin dato —</option>
+              @for (e of equipos(); track e.id) {
+                <option [value]="e.id">{{ e.nombre }}</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        <h3 class="subtitulo">Clasificación final (en orden)</h3>
+        <p class="suave pequeno">Dejá vacío lo que no quieras cargar. No repitas pilotos.</p>
+        <div class="clasificacion-grid">
+          @for (i of posiciones; track i) {
+            <label class="pos-row">
+              <span class="pos-num">{{ i + 1 }}</span>
+              <select [ngModel]="clasificacion()[i]" (ngModelChange)="setClasificacion(i, $event)">
+                <option value="">—</option>
+                @for (p of opcionesClasificacion(i); track p.id) {
+                  <option [value]="p.id">{{ p.nombreCompleto }}</option>
+                }
+              </select>
+            </label>
+          }
+        </div>
+
+        <h3 class="subtitulo">Abandonos</h3>
+        <div class="abandonos-grid">
+          @for (p of pilotos(); track p.id) {
+            <label class="check-item">
+              <input type="checkbox" [checked]="esAbandono(p.id)" (change)="toggleAbandono(p.id)" />
+              <span>{{ p.nombreCompleto }}</span>
+            </label>
+          }
+        </div>
+
+        <div class="acciones">
+          <button type="button" class="btn btn-primario" [disabled]="guardando()" (click)="guardar()">
+            {{ guardando() ? 'Guardando...' : 'Guardar resultado y recalcular' }}
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+</section>
